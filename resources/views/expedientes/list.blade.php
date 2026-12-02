@@ -1,7 +1,7 @@
 @if(empty($expedientes))
   <div class="empty-state">Sin expedientes para los filtros seleccionados.</div>
 @else
-<div class="table-wrapper rounded-xl overflow-hidden">
+<div class="table-wrapper rounded-xl">
   <table class="crm-table">
     <thead><tr><th>Código</th><th>Fecha</th><th>Descripción</th><th>Estado</th><th>Comercial</th></tr></thead>
     <tbody>

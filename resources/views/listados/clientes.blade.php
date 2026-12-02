@@ -2,7 +2,7 @@
   <div class="empty-state">Sin clientes para los filtros indicados.</div>
 @else
 @php $totalImp=0; $totalBen=0; $nBen=0; @endphp
-<div class="table-wrapper rounded-xl overflow-hidden p-1">
+<div class="table-wrapper rounded-xl p-1">
   <table class="crm-table">
     <thead><tr><th>Código</th><th>Cliente</th><th>Teléfono</th><th>Categoría</th><th class="td-right">Importe</th><th class="td-right">Beneficio</th></tr></thead>
     <tbody>

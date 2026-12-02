@@ -1,7 +1,7 @@
 @if(empty($articulos))
   <div class="empty-state">Sin artículos para la búsqueda indicada.</div>
 @else
-<div class="table-wrapper rounded-xl overflow-hidden">
+<div class="table-wrapper rounded-xl">
   <table class="crm-table">
     <thead><tr><th>Código</th><th>Descripción</th></tr></thead>
     <tbody>

@@ -1,7 +1,7 @@
 @if(empty($llamadas))
   <div class="empty-state">Sin llamadas registradas.</div>
 @else
-<div class="table-wrapper rounded-xl overflow-hidden">
+<div class="table-wrapper rounded-xl">
   <table class="crm-table">
     <thead>
       <tr>

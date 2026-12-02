@@ -32,7 +32,7 @@
 @elseif(empty($filas))
   <div class="empty-state">Sin datos para el período seleccionado.</div>
 @else
-<div class="table-wrapper rounded-xl overflow-hidden p-1">
+<div class="table-wrapper rounded-xl p-1">
   <table class="crm-table">
     <thead>
       <tr>

@@ -43,9 +43,26 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 }
 
 /* ─ Table responsive wrapper ───────────────────────────────── */
-.table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.table-wrapper::-webkit-scrollbar { height: 4px; }
+/* !important: Tailwind CDN inyecta sus estilos DESPUÉS de este fichero, así que una
+   clase como "overflow-hidden" en el mismo elemento anulaba el scroll y la tabla quedaba
+   recortada (sobre todo en móvil/tablet). El wrapper SIEMPRE debe poder desplazarse. */
+.table-wrapper {
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.table-wrapper::-webkit-scrollbar { height: 8px; }
 .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+/* Hijos de grid/flex con tablas anchas: sin min-width:0 se estiran al ancho de la
+   tabla en vez de dejar que el wrapper haga scroll, y desbordan la pantalla. */
+.crm-card, .grid > *, .flex > .crm-card { min-width: 0; }
+
+/* Controles de formulario: nunca más anchos que su contenedor (los min-width inline
+   de los filtros desbordaban en móviles estrechos). */
+.form-input, .form-select { max-width: 100%; }
 
 /* ─ Data tables ─────────────────────────────────────────────── */
 .crm-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }

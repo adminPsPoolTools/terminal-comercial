@@ -1,7 +1,7 @@
 @if(empty($incidencias))
   <div class="empty-state">Sin incidencias para los filtros seleccionados.</div>
 @else
-<div class="table-wrapper rounded-xl overflow-hidden">
+<div class="table-wrapper rounded-xl">
   <table class="crm-table">
     <thead><tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Artículo</th><th>Estado</th></tr></thead>
     <tbody>

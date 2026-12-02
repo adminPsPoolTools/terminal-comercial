@@ -2,7 +2,7 @@
   <div class="empty-state">Sin gastos para los filtros seleccionados.</div>
 @else
 @php $total = 0; @endphp
-<div class="table-wrapper rounded-xl overflow-hidden">
+<div class="table-wrapper rounded-xl">
   <table class="crm-table">
     <thead><tr><th>Código</th><th>Fecha</th><th>Tipo</th><th>Comentario</th><th>Medio cobro</th><th>Pagado</th><th class="td-right">Importe</th></tr></thead>
     <tbody>
