@@ -246,6 +246,36 @@ class ApiService
         return array_values(array_map('strval', (array) ($res->archivos ?? [])));
     }
 
+    /**
+     * Todos los archivos de una carpeta ("gastos/93266") listos para la vista:
+     * [{nombre, url, extension, esImagen}]. $conocidos: nombres/URLs ya sabidos (p. ej. las
+     * imágenes que devuelve el detalle del gasto) por si el listado de la API llega vacío.
+     */
+    public function archivosDe(string $carpeta, array $conocidos = []): array
+    {
+        $nombres = array_map(
+            fn ($a) => basename(rawurldecode(parse_url((string) $a, PHP_URL_PATH) ?: (string) $a)),
+            array_merge($this->obtenerArchivos($carpeta), $conocidos)
+        );
+
+        $archivos = [];
+        foreach (array_unique(array_filter($nombres)) as $nombre) {
+            if (! preg_match('/^[A-Za-z0-9._-]+$/', $nombre) || str_starts_with($nombre, '.')) {
+                continue;   // la ruta /archivos no los serviría
+            }
+            $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
+            $archivos[] = (object) [
+                'nombre'    => $nombre,
+                'url'       => $this->urlArchivo($nombre, $carpeta),
+                'extension' => $ext,
+                'esImagen'  => in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'], true),
+            ];
+        }
+        usort($archivos, fn ($a, $b) => strcmp($a->nombre, $b->nombre));
+
+        return $archivos;
+    }
+
     /** Contenido binario de un archivo (API obtenerArchivo, devuelve base64) o null si no existe. */
     public function obtenerArchivo(string $ruta, string $archivo): ?string
     {

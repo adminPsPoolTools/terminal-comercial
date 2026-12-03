@@ -53,7 +53,9 @@ class GastosController extends Controller
         abort_if(! $gasto || ! isset($gasto->CODIGO), 404, 'Gasto no encontrado.');
         abort_unless($this->puedeVer($gasto), 403, 'Este gasto no es tuyo.');
 
-        return $this->ficha($gasto);
+        $archivos = $this->api->archivosDe("gastos/{$codigo}", (array) ($gasto->imagenes ?? []));
+
+        return $this->ficha($gasto, $archivos);
     }
 
     /** Guarda un gasto nuevo (codigo vacío) o existente, y sube el ticket si lo hay. */
@@ -66,11 +68,12 @@ class GastosController extends Controller
             'importe'    => ['required', 'regex:/^\d{1,7}([.,]\d{1,2})?$/'],
             'comentario' => ['nullable', 'string', 'max:250'],
             'pagado'     => ['nullable', 'in:S,N'],
-            'ticket'     => ['nullable', 'image', 'max:10240'],
+            // Fotos (se previsualizan) y documentos (se descargan)
+            'ticket'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,heic,heif,pdf,doc,docx,xls,xlsx,odt,ods,txt', 'max:10240'],
         ], [
             'importe.regex' => 'El importe debe ser un número con hasta 2 decimales (p. ej. 12,50).',
-            'ticket.image'  => 'El ticket tiene que ser una imagen (foto o captura).',
-            'ticket.max'    => 'La imagen del ticket no puede pasar de 10 MB.',
+            'ticket.mimes'  => 'El archivo tiene que ser una foto (jpg, png…), un PDF o un documento de Office.',
+            'ticket.max'    => 'El archivo no puede pasar de 10 MB.',
         ]);
 
         $comercial = (int) session('comercial_id');
@@ -107,21 +110,24 @@ class GastosController extends Controller
 
         if ($request->hasFile('ticket')) {
             $f = $request->file('ticket');
-            $nombre = 'ticket-' . date('Ymd-His') . '.' . ($f->guessExtension() ?: $f->getClientOriginalExtension());
+            $ext = strtolower($f->getClientOriginalExtension() ?: ($f->guessExtension() ?: 'bin'));
+            $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+            $nombre = 'ticket-' . date('Ymd-His') . '.' . $ext;
             if (! $this->api->subirArchivo("gastos/{$guardado}", $f->getRealPath(), $nombre, $f->getMimeType() ?: 'image/jpeg')) {
                 return redirect()->route('gastos.detalle', $guardado)
                     ->with('error', "{$mensaje} Pero no se pudo subir el ticket: vuelve a adjuntarlo.");
             }
-            $mensaje .= ' Ticket adjuntado.';
+            $mensaje .= ' Archivo adjuntado.';
         }
 
         return redirect()->route('gastos.detalle', $guardado)->with('ok', $mensaje);
     }
 
-    private function ficha(?object $gasto)
+    private function ficha(?object $gasto, array $archivos = [])
     {
         return view('gastos.ficha', [
             'gasto'       => $gasto,
+            'archivos'    => $archivos,
             'tiposGasto'  => $this->api->obtenerTiposGasto(),
             'mediosCobro' => $this->api->obtenerMediosCobro(),
             'esAdmin'     => $this->esAdmin(),

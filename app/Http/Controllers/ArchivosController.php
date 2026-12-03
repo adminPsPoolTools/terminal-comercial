@@ -20,7 +20,7 @@ class ArchivosController extends Controller
 
     private const TIPOS = [
         'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif',
-        'webp' => 'image/webp', 'heic' => 'image/heic', 'pdf' => 'application/pdf',
+        'webp' => 'image/webp', 'bmp' => 'image/bmp', 'heic' => 'image/heic', 'pdf' => 'application/pdf',
     ];
 
     public function __construct(protected ApiService $api) {}
