@@ -1060,7 +1060,7 @@ class ApiService
         $decoded = json_decode($trimmed);
 
         if (json_last_error() === JSON_ERROR_NONE) {
-            return $decoded;
+            return $this->quitarDecimalesCero($decoded);
         }
 
         if (! str_starts_with($trimmed, '<')) {
@@ -1076,6 +1076,28 @@ class ApiService
         }
 
         return null;
+    }
+
+    /**
+     * Firebird devuelve los NUMERIC como texto con 6 decimales ("2407858.000000"): códigos de
+     * albarán, cliente, pedido… salían así en pantalla y en las URLs. Se quitan los decimales
+     * cuando son todos cero ("12.500000" se deja igual: es un importe con decimales reales).
+     */
+    protected function quitarDecimalesCero(mixed $valor): mixed
+    {
+        if (is_string($valor)) {
+            return preg_match('/^(-?\d+)\.0{6}$/', $valor, $m) ? $m[1] : $valor;
+        }
+        if (is_array($valor)) {
+            return array_map(fn ($v) => $this->quitarDecimalesCero($v), $valor);
+        }
+        if (is_object($valor)) {
+            foreach (get_object_vars($valor) as $k => $v) {
+                $valor->$k = $this->quitarDecimalesCero($v);
+            }
+        }
+
+        return $valor;
     }
 
     protected function normalizeList(mixed $result): array
