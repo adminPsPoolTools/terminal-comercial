@@ -188,13 +188,13 @@ var comercial = {{ session('comercial_id', 0) }};
 var baseUrl = '{{ rtrim(url('/'), '/') }}';
 
 function tabUrl(tab) {
-  var hoy = new Date();
-  var inicioAnio = hoy.getFullYear() + '-01-01';
+  // Ficha del cliente: todo su histórico (sin limitar al año en curso)
+  var inicioAnio = '2000-01-01';
   var urls = {
     'tab-visitas':     baseUrl+'/clientes/'+clienteCodigo+'/visitas',
-    'tab-presup':      baseUrl+'/presupuestos/list?cliente='+clienteCodigo,
+    'tab-presup':      baseUrl+'/presupuestos/list?cliente='+clienteCodigo+'&fecha_desde='+inicioAnio,
     'tab-solicitudes': baseUrl+'/clientes/'+clienteCodigo+'/solicitudes',
-    'tab-pedidos':     baseUrl+'/pedidos/list?cliente='+clienteCodigo,
+    'tab-pedidos':     baseUrl+'/pedidos/list?cliente='+clienteCodigo+'&fecha_desde='+inicioAnio,
     'tab-albaranes':   baseUrl+'/clientes/'+clienteCodigo+'/albaranes?fecha_desde='+inicioAnio,
     'tab-incidencias': baseUrl+'/clientes/'+clienteCodigo+'/incidencias',
     'tab-ventas':      baseUrl+'/clientes/'+clienteCodigo+'/ventas-sgfa?fecha_desde='+inicioAnio,
