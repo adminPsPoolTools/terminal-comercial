@@ -2,6 +2,18 @@
   $filas = array_values(array_filter($agendas ?? [], fn ($r) => !is_null($r->CODIGO ?? null)));
   $fecha = fn ($v) => ($v && ($t = strtotime((string) $v))) ? date('d/m/Y', $t) : '—';
   $hora  = fn ($v) => $v ? substr((string) $v, 0, 5) : '';
+  // Días que faltan hasta la fecha programada (F. Prog. = FECHA_ACTIVAR_ALARMA_AGENDA):
+  // positivo si aún no ha llegado, 0 hoy, negativo (en rojo) si ya ha pasado
+  $hoy   = strtotime(date('Y-m-d'));
+  $dias  = fn ($v) => ($v && ($t = strtotime((string) $v))) ? (int) round((strtotime(date('Y-m-d', $t)) - $hoy) / 86400) : null;
+  $diasHtml = function (?int $d) {
+      if ($d === null) return '<span class="text-slate-300">—</span>';
+      if ($d === 0)    return '<span class="badge badge-yellow">Hoy</span>';
+      $texto = $d . ' ' . (abs($d) === 1 ? 'día' : 'días');
+      return $d < 0
+          ? '<span class="badge badge-red font-bold" title="Vencida hace ' . abs($d) . ' ' . (abs($d) === 1 ? 'día' : 'días') . '">' . $texto . '</span>'
+          : '<span class="badge badge-gray" title="Faltan ' . $texto . '">' . $texto . '</span>';
+  };
   $claseEstado = function ($estado) {
       $e = strtolower((string) $estado);
       return match (true) {
@@ -36,7 +48,7 @@
           <span class="font-mono">#{{ $row->CODIGO }}</span>
           <span>{{ $fecha($row->FECHA ?? null) }} {{ $hora($row->HORA ?? null) }}</span>
           @if(!empty($row->USUARIO_ULTIMO_ESTADO))<span>{{ $row->USUARIO_ULTIMO_ESTADO }}</span>@endif
-          @if(!empty($row->FECHA_ACTIVAR_ALARMA_AGENDA))<span>Aviso: {{ $fecha($row->FECHA_ACTIVAR_ALARMA_AGENDA) }}</span>@endif
+          @if(!empty($row->FECHA_ACTIVAR_ALARMA_AGENDA))<span class="inline-flex items-center gap-1.5">Prog.: {{ $fecha($row->FECHA_ACTIVAR_ALARMA_AGENDA) }} {!! $diasHtml($dias($row->FECHA_ACTIVAR_ALARMA_AGENDA)) !!}</span>@endif
           @if($expediente > 0)
             {{-- relative z-10: queda por encima del enlace que cubre toda la tarjeta --}}
             <a href="{{ route('expedientes.detalle', $expediente) }}" class="relative z-10 badge badge-blue">Exp. {{ $expediente }}</a>
@@ -58,6 +70,7 @@
           <th>Usuario</th>
           <th>Estado</th>
           <th>F. Prog.</th>
+          <th title="Días que faltan hasta la fecha programada (negativo = vencida)">Días</th>
           <th>Expediente</th>
         </tr>
       </thead>
@@ -74,6 +87,7 @@
             <td class="text-slate-500 text-xs">{{ $row->USUARIO_ULTIMO_ESTADO ?? '—' }}</td>
             <td><span class="badge {{ $claseEstado($row->ESTADO ?? '') }}">{{ ($row->ESTADO ?? '') ?: '—' }}</span></td>
             <td class="text-slate-500 text-xs">{{ !empty($row->FECHA_ACTIVAR_ALARMA_AGENDA) ? $fecha($row->FECHA_ACTIVAR_ALARMA_AGENDA) : '—' }}</td>
+            <td class="text-xs whitespace-nowrap">{!! $diasHtml($dias($row->FECHA_ACTIVAR_ALARMA_AGENDA ?? null)) !!}</td>
             <td class="text-xs">
               @if($expediente > 0)
                 <a href="{{ route('expedientes.detalle', $expediente) }}" class="badge badge-blue hover:underline">{{ $expediente }}</a>

@@ -61,16 +61,33 @@
       @endphp
 
       @foreach($nav as $item)
+        @if($item['route'] === 'agenda.index')
+          {{-- Agenda: los globos son enlaces propios que abren la agenda ya filtrada
+               (rojo = con alarma, amarillo = recordatorios de los próximos 5 días) --}}
+          <div class="relative">
+            <a href="{{ route($item['route']) }}"
+               class="nav-link flex items-center gap-3 px-3 py-2.5 pr-24 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
+               data-route="{{ $item['route'] }}">
+              @include('partials.icon', ['name' => $item['icon']])
+              {{ $item['label'] }}
+            </a>
+            <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+              <a id="badge-alarma" href="{{ route('agenda.index', ['filtro' => 'alarmas']) }}"
+                 class="hidden min-w-[28px] rounded-full bg-red-500 px-2 py-1 text-center text-[11px] font-bold leading-none text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-white"
+                 title="Ver agendas con alarma" aria-label="Ver agendas con alarma">0</a>
+              <a id="badge-recorda" href="{{ route('agenda.index', ['filtro' => 'recordatorios']) }}"
+                 class="hidden min-w-[28px] rounded-full bg-amber-400 px-2 py-1 text-center text-[11px] font-bold leading-none text-slate-900 hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-white"
+                 title="Ver recordatorios de los próximos 5 días" aria-label="Ver recordatorios de los próximos 5 días">0</a>
+            </div>
+          </div>
+        @else
         <a href="{{ route($item['route']) }}"
            class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
            data-route="{{ $item['route'] }}">
           @include('partials.icon', ['name' => $item['icon']])
           {{ $item['label'] }}
-          @if($item['route'] === 'agenda.index')
-            <span id="badge-alarma"   class="ml-auto hidden text-[10px] font-bold bg-red-500 text-white rounded-full px-2 py-0.5">0</span>
-            <span id="badge-recorda"  class="hidden text-[10px] font-bold bg-amber-400 text-slate-900 rounded-full px-2 py-0.5">0</span>
-          @endif
         </a>
+        @endif
       @endforeach
 
       {{-- Sección Análisis --}}
@@ -185,6 +202,8 @@
 
 {{-- ══ jQuery ══════════════════════════════════════════════════ --}}
 <script src="{{ asset('js/jquery.min.js') }}"></script>
+{{-- Ordenar por columnas y buscador rápido en todas las tablas .crm-table (también las de AJAX) --}}
+<script src="{{ asset('js/tablas.js') }}?v={{ @filemtime(public_path('js/tablas.js')) }}" defer></script>
 
 {{-- ══ Global JS ═══════════════════════════════════════════════ --}}
 <script>

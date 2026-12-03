@@ -231,3 +231,11 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+/* ─ Tablas ordenables (public/js/tablas.js) ──────────────────── */
+.crm-table th.th-ordenable { cursor: pointer; user-select: none; }
+.crm-table th.th-ordenable:hover, .crm-table th.th-ordenable:focus-visible { color: #00588e; outline: none; }
+.crm-table th.th-ordenable:focus-visible { box-shadow: inset 0 -2px 0 #1c9fd4; }
+.crm-table th .th-flecha { display: inline-block; margin-left: .3rem; font-size: .7em; opacity: .35; }
+.crm-table th.th-activa { color: #00588e; }
+.crm-table th.th-activa .th-flecha { opacity: 1; }

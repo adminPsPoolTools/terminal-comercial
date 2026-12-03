@@ -1,0 +1,214 @@
+/*
+ * Ordenar y buscar en las tablas del terminal (CRM Comercial Ps-pool).
+ *
+ * Se aplica solo a toda <table class="crm-table"> con <thead>, también a las que llegan por AJAX:
+ *  - Clic (o Intro) en una cabecera → ordena por esa columna (asc/desc). Entiende fechas dd/mm/aaaa,
+ *    horas, importes "1.234,56 €", días ("-3 días", "Hoy") y textos con números ("Art 2" < "Art 10").
+ *  - Buscador rápido encima del listado (si hay 5 filas o más): filtra la tabla y, si el listado
+ *    tiene versión en tarjetas para móvil (<ul class="md:hidden">), también las tarjetas.
+ *  - En móvil, un selector «Ordenar por…» ordena también las tarjetas.
+ *
+ * Exclusiones:
+ *  - data-tabla="no" en la tabla o en un contenedor.
+ *  - Contenedores con buscador propio (.tab-search, initCrmTable).
+ *  - Columnas: th vacío o con data-orden="no" (y celdas con <input>) no se ordenan.
+ *  - Filas con colspan (totales, separadores) se quedan fijas al final.
+ * Valor de orden explícito en una celda: <td data-orden="20261217">.
+ */
+(function () {
+  'use strict';
+
+  var MIN_FILAS_BUSCADOR = 5;
+  var colator = window.Intl && Intl.Collator ? new Intl.Collator('es', { numeric: true, sensitivity: 'base' }) : null;
+  var normalizar = function (s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  };
+
+  // ── Valor de orden de una celda ─────────────────────────────────────────
+  function valor(td) {
+    if (!td) return null;
+    var t = td.hasAttribute('data-orden') ? td.getAttribute('data-orden') : td.textContent;
+    t = String(t).replace(/\s+/g, ' ').trim();
+    if (t === '' || t === '—' || t === '-' || t === '–') return null;
+    if (/^hoy$/i.test(t)) return 0;
+
+    var m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);           // dd/mm/aaaa [hh:mm]
+    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+    m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);                     // aaaa-mm-dd
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    m = t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);                                     // hh:mm
+    if (m) return (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0));
+
+    // Números: "1.234,56 €", "-3 días", "12 %", "40 uds"
+    var n = t.replace(/−/g, '-').replace(/\s*(€|eur|%|d[ií]as?|uds?\.?|unidades|h)\s*$/i, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})*(,\d+)?$/.test(n) || /^[+-]?\d+(,\d+)?$/.test(n)) {
+      return parseFloat(n.replace(/\./g, '').replace(',', '.'));
+    }
+    if (/^[+-]?\d+\.\d+$/.test(n)) return parseFloat(n);
+    return t;                                                                            // texto
+  }
+
+  function comparar(a, b) {
+    if (a === null && b === null) return 0;
+    if (a === null) return 1;                       // vacíos siempre al final
+    if (b === null) return -1;
+    if (typeof a === 'number' && typeof b === 'number') return a - b;
+    a = String(a); b = String(b);
+    return colator ? colator.compare(a, b) : a.localeCompare(b);
+  }
+
+  // ── Mejora de una tabla ─────────────────────────────────────────────────
+  function mejorar(tabla) {
+    if (tabla.__crmTabla || tabla.closest('[data-tabla="no"]')) return;
+    var thead = tabla.tHead, tbody = tabla.tBodies[0];
+    if (!thead || !tbody || !thead.rows.length) return;
+
+    var envoltorio = tabla.closest('.table-wrapper') || tabla;
+    var padre = envoltorio.parentElement;
+    if (!padre || padre.querySelector('.tab-search')) return;   // ya tiene buscador propio (initCrmTable)
+    tabla.__crmTabla = true;
+
+    var filas = Array.prototype.slice.call(tbody.rows);
+    var fijas = filas.filter(function (tr) { return tr.querySelector('td[colspan], td[rowspan]'); });
+    var datos = filas.filter(function (tr) { return fijas.indexOf(tr) === -1; });
+    if (datos.length < 2) return;
+
+    // Tarjetas de móvil del mismo listado (mismo orden que las filas)
+    var tarjetas = null, claseTarjetas = 'md:hidden';
+    Array.prototype.forEach.call(padre.children, function (el) {
+      if (el.tagName === 'UL' && /(^|\s)(md|lg):hidden(\s|$)/.test(el.className) && el.children.length === datos.length) {
+        tarjetas = el; claseTarjetas = /lg:hidden/.test(el.className) ? 'lg:hidden' : 'md:hidden';
+      }
+    });
+    datos.forEach(function (tr, i) { tr.__tarjeta = tarjetas ? tarjetas.children[i] : null; });
+
+    var ths = Array.prototype.slice.call(thead.rows[thead.rows.length - 1].cells);
+    var columnas = [];
+    ths.forEach(function (th, i) {
+      var etiqueta = th.textContent.replace(/\s+/g, ' ').trim();
+      var conInputs = datos.slice(0, 3).some(function (tr) { return tr.cells[i] && tr.cells[i].querySelector('input, select, textarea'); });
+      if (!etiqueta || th.getAttribute('data-orden') === 'no' || th.colSpan > 1 || conInputs) return;
+      columnas.push({ th: th, indice: i, etiqueta: etiqueta });
+      th.classList.add('th-ordenable');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('role', 'button');
+      th.setAttribute('aria-sort', 'none');
+      th.title = 'Ordenar por ' + etiqueta.toLowerCase();
+      var flecha = document.createElement('span');
+      flecha.className = 'th-flecha'; flecha.setAttribute('aria-hidden', 'true'); flecha.textContent = '↕';
+      th.appendChild(flecha);
+      th.addEventListener('click', function () { ordenar(i); });
+      th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ordenar(i); } });
+    });
+
+    var estado = { col: null, asc: true };
+    var selectMovil = null;
+
+    function ordenar(i, asc) {
+      estado.asc = typeof asc === 'boolean' ? asc : (estado.col === i ? !estado.asc : true);
+      estado.col = i;
+      var orden = datos.map(function (tr, pos) { return { tr: tr, v: valor(tr.cells[i]), pos: pos }; });
+      orden.sort(function (a, b) {
+        if (a.v === null || b.v === null) return comparar(a.v, b.v) || a.pos - b.pos;   // vacíos al final siempre
+        return (estado.asc ? comparar(a.v, b.v) : comparar(b.v, a.v)) || a.pos - b.pos;
+      });
+      var fin = fijas[0] || null;
+      orden.forEach(function (o) {
+        tbody.insertBefore(o.tr, fin);
+        if (o.tr.__tarjeta) tarjetas.appendChild(o.tr.__tarjeta);
+      });
+      ths.forEach(function (th, j) {
+        if (!th.classList.contains('th-ordenable')) return;
+        th.setAttribute('aria-sort', j === i ? (estado.asc ? 'ascending' : 'descending') : 'none');
+        th.querySelector('.th-flecha').textContent = j === i ? (estado.asc ? '▲' : '▼') : '↕';
+        th.classList.toggle('th-activa', j === i);
+      });
+      if (selectMovil) selectMovil.value = i + (estado.asc ? ':a' : ':d');
+    }
+
+    // ── Barra: buscador + ordenar (móvil) ──
+    var conBuscador = datos.length >= MIN_FILAS_BUSCADOR;
+    if (!conBuscador && !(tarjetas && columnas.length)) return;
+
+    var barra = document.createElement('div');
+    barra.className = 'crm-tabla-barra flex flex-wrap items-center gap-2 px-4 pt-3';
+    var cuenta = document.createElement('span');
+    cuenta.className = 'text-xs text-slate-500 whitespace-nowrap';
+    cuenta.setAttribute('aria-live', 'polite');
+
+    if (conBuscador) {
+      var caja = document.createElement('div');
+      caja.className = 'relative min-w-0 flex-1 basis-56';
+      caja.innerHTML = '<svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>';
+      var input = document.createElement('input');
+      input.type = 'search';
+      input.className = 'form-input !pl-9';
+      input.placeholder = 'Buscar en el listado…';
+      input.setAttribute('aria-label', 'Buscar en el listado');
+      input.setAttribute('enterkeyhint', 'search');
+      caja.appendChild(input);
+      barra.appendChild(caja);
+
+      datos.forEach(function (tr) { tr.__texto = normalizar(tr.textContent + ' ' + (tr.__tarjeta ? tr.__tarjeta.textContent : '')); });
+      var vacio = document.createElement('div');
+      vacio.className = 'hidden px-4 py-8 text-center text-sm text-slate-500';
+      vacio.textContent = 'Ningún resultado coincide con la búsqueda.';
+      padre.insertBefore(vacio, tarjetas && tarjetas.compareDocumentPosition(envoltorio) & Node.DOCUMENT_POSITION_FOLLOWING ? tarjetas : envoltorio);
+
+      var espera;
+      input.addEventListener('input', function () {
+        clearTimeout(espera);
+        espera = setTimeout(function () {
+          var palabras = normalizar(input.value).split(' ').filter(Boolean), visibles = 0;
+          datos.forEach(function (tr) {
+            var ok = palabras.every(function (p) { return tr.__texto.indexOf(p) !== -1; });
+            tr.style.display = ok ? '' : 'none';
+            if (tr.__tarjeta) tr.__tarjeta.style.display = ok ? '' : 'none';
+            if (ok) visibles++;
+          });
+          cuenta.textContent = palabras.length ? visibles + ' de ' + datos.length : '';
+          vacio.classList.toggle('hidden', visibles > 0);
+        }, 120);
+      });
+    }
+
+    if (tarjetas && columnas.length) {
+      selectMovil = document.createElement('select');
+      selectMovil.className = 'form-select w-full sm:w-auto ' + claseTarjetas;
+      selectMovil.setAttribute('aria-label', 'Ordenar el listado');
+      var html = '<option value="">Ordenar por…</option>';
+      columnas.forEach(function (c) {
+        html += '<option value="' + c.indice + ':a">' + c.etiqueta + ' ↑</option><option value="' + c.indice + ':d">' + c.etiqueta + ' ↓</option>';
+      });
+      selectMovil.innerHTML = html;
+      selectMovil.addEventListener('change', function () {
+        if (!this.value) return;
+        var p = this.value.split(':');
+        ordenar(+p[0], p[1] === 'a');
+      });
+      barra.appendChild(selectMovil);
+    }
+    barra.appendChild(cuenta);
+
+    var primero = tarjetas && (tarjetas.compareDocumentPosition(envoltorio) & Node.DOCUMENT_POSITION_FOLLOWING) ? tarjetas : envoltorio;
+    padre.insertBefore(barra, primero);
+  }
+
+  function mejorarTodo(raiz) {
+    (raiz || document).querySelectorAll('table.crm-table').forEach(mejorar);
+  }
+
+  // Tablas ya presentes y las que lleguen por AJAX
+  var pendiente = null;
+  function programar() { if (pendiente) return; pendiente = setTimeout(function () { pendiente = null; mejorarTodo(); }, 30); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mejorarTodo(); });
+  else mejorarTodo();
+  if (window.MutationObserver) {
+    new MutationObserver(function (cambios) {
+      for (var i = 0; i < cambios.length; i++) if (cambios[i].addedNodes.length) { programar(); return; }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  window.CRM = window.CRM || {};
+  window.CRM.tablas = mejorarTodo;
+})();

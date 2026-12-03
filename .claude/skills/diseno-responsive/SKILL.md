@@ -80,6 +80,14 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
 | `<x-cabecera-ficha titulo subtitulo volver>` | Cabecera de ficha con título largo y botón Volver |
 | `<x-logo variante="…">` | Logo corporativo |
 
+**Ordenar y buscar en tablas** (`public/js/tablas.js`, cargado en el layout): toda
+`<table class="crm-table">` con `<thead>` gana automáticamente cabeceras ordenables (fechas,
+horas, importes, días, texto) y, con 5 filas o más, un buscador rápido encima que filtra también
+las tarjetas de móvil del mismo listado (`<ul class="md:hidden">` con una `<li>` por fila y en el
+mismo orden). En móvil añade «Ordenar por…». No hace falta código por pantalla. Para excluir:
+`data-tabla="no"`; columna no ordenable: `<th data-orden="no">`; valor de orden explícito:
+`<td data-orden="…">`. Las filas con `colspan` (totales) quedan fijas al final.
+
 Pantallas de referencia: `expedientes/index` + `list` (listado), `gastos/index` + `list`
 (listado con acción principal y totales), `gastos/ficha` (formulario móvil con foto).
 

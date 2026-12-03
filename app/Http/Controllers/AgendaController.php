@@ -19,7 +19,17 @@ class AgendaController extends Controller
             $usuarios = $this->api->obtenerUsuariosVendedores();
         }
 
-        return view('agenda.index', compact('comercial', 'estados', 'usuarios'));
+        // Globos del menú: ?filtro=alarmas (rojo) / ?filtro=recordatorios (amarillo), igual que el
+        // sistema antiguo (agendas.php?con_alarma=N&recordatorio=S&realizado=N para los recordatorios).
+        $filtro = request()->query('filtro');
+        $preset = match ($filtro) {
+            'alarmas'       => ['con_alarma' => 'S', 'recordatorio' => '',  'realizado' => 'N', 'texto' => 'Agendas con alarma'],
+            'recordatorios' => ['con_alarma' => 'N', 'recordatorio' => 'S', 'realizado' => 'N', 'texto' => 'Recordatorios de los próximos 5 días'],
+            'todas'         => ['con_alarma' => '',  'recordatorio' => '',  'realizado' => 'N', 'texto' => null],
+            default         => ['con_alarma' => 'S', 'recordatorio' => '',  'realizado' => 'N', 'texto' => null],   // por defecto
+        };
+
+        return view('agenda.index', compact('comercial', 'estados', 'usuarios', 'preset'));
     }
 
     public function list(Request $request)

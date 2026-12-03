@@ -6,6 +6,17 @@
 @section('content')
 <div class="space-y-4">
 
+  @if($preset['texto'])
+    {{-- Filtro aplicado desde un globo del menú --}}
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-sm {{ request('filtro') === 'alarmas' ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900' }}">
+      <span class="flex items-center gap-2 font-semibold">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full {{ request('filtro') === 'alarmas' ? 'bg-red-500' : 'bg-amber-400' }}" aria-hidden="true"></span>
+        {{ $preset['texto'] }} · no realizadas
+      </span>
+      <a href="{{ route('agenda.index', ['filtro' => 'todas']) }}" class="inline-flex min-h-[36px] items-center font-semibold underline underline-offset-2 hover:no-underline">Quitar filtro</a>
+    </div>
+  @endif
+
   {{-- Filter bar (en móvil se pliega tras el botón "Filtros" para que se vean los resultados) --}}
   <div class="crm-card p-4">
     <button type="button" id="btn-filtros" onclick="toggleFiltros()" aria-expanded="false" aria-controls="filtros-agenda"
@@ -30,27 +41,27 @@
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Alarma</label>
         <select id="sel-alarma" class="form-select" style="min-width:130px">
-          <option value="">Todos</option>
-          <option value="S" selected>Con alarma</option>
-          <option value="N">Sin alarma</option>
+          <option value="" @selected($preset['con_alarma'] === '')>Todos</option>
+          <option value="S" @selected($preset['con_alarma'] === 'S')>Con alarma</option>
+          <option value="N" @selected($preset['con_alarma'] === 'N')>Sin alarma</option>
         </select>
       </div>
 
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Recordatorio</label>
         <select id="sel-recordatorio" class="form-select" style="min-width:150px">
-          <option value="" selected>Todos</option>
-          <option value="S">Con recordatorio</option>
-          <option value="N">Sin recordatorio</option>
+          <option value="" @selected($preset['recordatorio'] === '')>Todos</option>
+          <option value="S" @selected($preset['recordatorio'] === 'S')>Con recordatorio</option>
+          <option value="N" @selected($preset['recordatorio'] === 'N')>Sin recordatorio</option>
         </select>
       </div>
 
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Realizado</label>
         <select id="sel-realizado" class="form-select" style="min-width:140px">
-          <option value="N" selected>No realizados</option>
-          <option value="">Todos</option>
-          <option value="S">Realizados</option>
+          <option value="N" @selected($preset['realizado'] === 'N')>No realizados</option>
+          <option value="" @selected($preset['realizado'] === '')>Todos</option>
+          <option value="S" @selected($preset['realizado'] === 'S')>Realizados</option>
         </select>
       </div>
 
