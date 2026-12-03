@@ -33,6 +33,14 @@ Route::post('/auth/logout',         [AuthController::class, 'logout'])->name('au
 Route::get('/auth/alarmas',         [AuthController::class, 'alarmas'])->name('auth.alarmas');
 Route::get('/auth/alarmas-tecnico', [AuthController::class, 'alarmasTecnico'])->name('auth.alarmas.tecnico');
 
+// ── Recursos Humanos (fichaje) ────────────────────────────────────────────────
+// Fuera del grupo de comercial: se entra con la sesión de EMPLEADO (auth.login.rrhh).
+// El controlador comprueba session('rrhh_id').
+Route::get('/rrhh',          [RrhhController::class, 'index'])->name('rrhh.index');
+Route::get('/rrhh/estado',   [RrhhController::class, 'estado'])->name('rrhh.estado');
+Route::post('/rrhh/fichar',  [RrhhController::class, 'fichar'])->name('rrhh.fichar');
+Route::post('/rrhh/salir',   [RrhhController::class, 'salir'])->name('rrhh.salir');
+
 // ── Rutas protegidas ──────────────────────────────────────────────────────────
 Route::middleware('auth.comercial')->group(function () {
 
@@ -114,9 +122,6 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/incidencias',      [IncidenciasController::class, 'index'])->name('incidencias.index');
     Route::get('/incidencias/list', [IncidenciasController::class, 'list'])->name('incidencias.list');
 
-    // RRHH
-    Route::get('/rrhh',        [RrhhController::class, 'index'])->name('rrhh.index');
-    Route::get('/rrhh/inicio', [RrhhController::class, 'inicio'])->name('rrhh.inicio');
 
     // Cliente — tabs AJAX
     Route::get('/clientes/{codigo}/contactos',            [ClientesController::class, 'tabContactos'])->name('clientes.tab.contactos');

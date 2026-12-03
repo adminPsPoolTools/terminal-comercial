@@ -76,7 +76,18 @@ class ApiService
 
     public function loginEmpleado(string $comercial): ?object
     {
-        return $this->getItem('loginEmpleados', ['comercial' => $comercial]);
+        return $this->loginEmpleadoConEstado($comercial)[1];
+    }
+
+    /**
+     * Login de empleado (BD de RRHH) distinguiendo «la API no responde» de «no existe»:
+     * [conectado, empleado|null]. El empleado trae NOMBRE y PASSWORD.
+     */
+    public function loginEmpleadoConEstado(string $empleado): array
+    {
+        $r = $this->performRequest('GET', $this->makeApiUrl('loginEmpleados'), ['comercial' => $empleado], true, 'ApiService::loginEmpleado');
+
+        return [$r['ok'], $r['ok'] ? $this->normalizeItem($r['decoded']) : null];
     }
 
     public function contarAlarmas(int $comercial, string $tipo): int
@@ -639,6 +650,28 @@ class ApiService
     public function getRH(string $path, array $params = []): mixed
     {
         return $this->request('GET', $this->makeRhUrl($path), $params, "ApiService::getRH [{$path}]");
+    }
+
+    // ── Recursos Humanos: fichaje (app Recursos_humanos_TC, igual que recursos_humanos.php antiguo) ──
+
+    /**
+     * Estado actual del fichaje del empleado: ENTRADA, SALIDA, PARADA o CONTINUA
+     * ('' si nunca ha fichado; null si la app de RRHH no responde).
+     */
+    public function rrhhEstadoActual(int $empleado): ?string
+    {
+        $r = $this->performRequest('POST', $this->makeRhUrl('obtener_estado_actual.php'), ['USER' => $empleado], true, 'ApiService::rrhhEstadoActual');
+
+        return $r['ok'] ? strtoupper(trim(is_scalar($r['decoded']) ? (string) $r['decoded'] : '')) : null;
+    }
+
+    /**
+     * Registra un fichaje (insertar_estado.php). Campos: USER, TERMINAL, FECHA, HORA ("NOW" = hora
+     * del servidor de RRHH), COMENTARIO, LONGITUD, LATITUD, DIRECCION, TIPO.
+     */
+    public function rrhhFichar(array $datos): bool
+    {
+        return $this->requestSuccessful('POST', $this->makeRhUrl('insertar_estado.php'), $datos, 'ApiService::rrhhFichar');
     }
 
     public function getRHRaw(string $path, array $params = []): ?string

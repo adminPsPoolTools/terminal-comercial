@@ -43,7 +43,15 @@ class AuthController extends Controller
         $comercial = $request->input('comercial');
         $clave     = $request->input('clave');
 
-        $row = $this->api->loginEmpleado($comercial);
+        if (trim((string) $comercial) === '' || trim((string) $clave) === '') {
+            return response()->json(['ok' => false, 'mensaje' => 'Escribe tu código de empleado y la contraseña.']);
+        }
+
+        [$conectado, $row] = $this->api->loginEmpleadoConEstado(trim((string) $comercial));
+
+        if (! $conectado) {
+            return response()->json(['ok' => false, 'mensaje' => 'No se puede conectar con Recursos Humanos. Inténtalo en unos minutos.']);
+        }
 
         if (! $row) {
             return response()->json(['ok' => false, 'mensaje' => 'Usuario no encontrado']);

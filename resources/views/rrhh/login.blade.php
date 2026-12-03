@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(session()->has('comercial_id') ? 'layouts.app' : 'layouts.rrhh')
 @section('title', 'Recursos Humanos')
 @section('page-title', 'Recursos Humanos')
 
@@ -10,9 +10,7 @@
 
       {{-- Header --}}
       <div class="bg-gradient-to-r from-marca-700 to-marca-800 px-6 py-8 text-center">
-        <img src="{{ asset('logo_gesplanet_recursos_humanos.png') }}" alt="RRHH"
-             class="h-14 mx-auto object-contain mb-3"
-             onerror="this.style.display='none'">
+        <x-logo variante="blanco" class="h-12 w-auto mx-auto mb-3" />
         <h2 class="font-head font-bold text-lg text-white">Recursos Humanos</h2>
         <p class="text-marca-200 text-sm mt-1">Acceso restringido</p>
       </div>
@@ -31,13 +29,12 @@
         </div>
         <div id="err-rrhh" class="hidden text-red-600 text-sm bg-red-50 rounded-lg px-3 py-2"></div>
         <button id="btn-entrar" onclick="loginRrhh()"
-                class="btn w-full justify-center py-3 text-base font-semibold"
-                style="background:#0099ff;color:white;border:none;">
+                class="btn btn-primary w-full justify-center min-h-[48px] text-base font-semibold">
           Entrar
         </button>
         <div class="text-center">
-          <a href="{{ route('agenda.index') }}" class="text-sm text-slate-400 hover:text-slate-600 transition-colors">
-            ← Volver al CRM
+          <a href="{{ session()->has('comercial_id') ? route('agenda.index') : route('home') }}" class="text-sm text-slate-400 hover:text-slate-600 transition-colors">
+            ← {{ session()->has('comercial_id') ? 'Volver al CRM' : 'Volver al acceso' }}
           </a>
         </div>
       </div>
@@ -63,7 +60,7 @@ function loginRrhh() {
     clave:     $('#inp-pass').val()
   })
   .done(function(r) {
-    if (r.ok) { window.location.reload(); }
+    if (r.ok) { window.location = '{{ route("rrhh.index") }}'; }
     else { err.textContent = r.mensaje; err.classList.remove('hidden'); btn.disabled = false; btn.innerHTML = 'Entrar'; }
   })
   .fail(function() { err.textContent = 'Error de conexión.'; err.classList.remove('hidden'); btn.disabled = false; btn.innerHTML = 'Entrar'; });
