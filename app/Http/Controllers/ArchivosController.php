@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 class ArchivosController extends Controller
 {
     /** Carpetas que el terminal puede leer. Añade aquí cada módulo nuevo que suba archivos. */
-    public const MODULOS = ['gastos', 'solicitudes', 'expedientes', 'agendas', 'visitas', 'incidencias'];
+    public const MODULOS = ['gastos', 'solicitudes_presupuestos', 'expedientes', 'agendas', 'visitas', 'incidencias'];
 
     private const TIPOS = [
         'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif',

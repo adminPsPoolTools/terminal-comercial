@@ -93,7 +93,7 @@ Route::middleware('auth.comercial')->group(function () {
     // Archivos subidos (originales en la carpeta compartida de Gesplanet, leídos vía API)
     Route::get('/archivos/{modulo}/{codigo}/{archivo}', [\App\Http\Controllers\ArchivosController::class, 'ver'])
         ->name('archivos.ver')
-        ->where(['modulo' => '[a-z]+', 'codigo' => '[0-9]+', 'archivo' => '[A-Za-z0-9._-]+']);
+        ->where(['modulo' => '[a-z_]+', 'codigo' => '[0-9]+', 'archivo' => '[A-Za-z0-9._-]+']);
 
     // Pedidos (list before wildcard)
     Route::get('/pedidos',          [PedidosController::class, 'index'])->name('pedidos.index');
@@ -112,6 +112,7 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/solicitudes/crear',    [SolicitudesController::class, 'crear'])->name('solicitudes.crear');
     Route::post('/solicitudes',         [SolicitudesController::class, 'store'])->name('solicitudes.store');
     Route::get('/solicitudes/{codigo}', [SolicitudesController::class, 'detalle'])->name('solicitudes.detalle');
+    Route::post('/solicitudes/{codigo}', [SolicitudesController::class, 'actualizar'])->name('solicitudes.actualizar')->where('codigo', '[0-9]+');
 
     // Listados
     Route::get('/listados',                 [ListadosController::class, 'index'])->name('listados.index');

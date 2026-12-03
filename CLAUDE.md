@@ -37,5 +37,7 @@ tablas, formularios o CSS debe funcionar a 360/375 px, 820 px y 1440 px.
   `ArchivosController`, que los lee de la API y los guarda en caché). No enlaces a las URLs
   `…/storage/…` de la API ni a `mantenimientos/carpeta` de la web antigua. Para un módulo nuevo:
   añádelo a `ArchivosController::MODULOS` y define quién puede verlo en `autorizar()`.
+  Carpetas en uso: `gastos/{código}` y `solicitudes_presupuestos/{código}` (la que lee la API en
+  `obtenerSolicitudPresupuestoPorCodigo`).
 - Fechas hacia la API siempre con `fechaApi()` (formato `aaaa-mm-dd`), ver
   `app/Http/Controllers/Controller.php`.

@@ -252,9 +252,10 @@ class ApiService
      */
     public function obtenerArchivos(string $ruta): array
     {
-        $res = $this->toObject($this->get('obtenerArchivos', ['ruta' => $ruta]));
+        $res = $this->get('obtenerArchivos', ['ruta' => $ruta]);
+        $lista = is_object($res) ? ($res->archivos ?? []) : (is_array($res) ? ($res['archivos'] ?? $res) : []);
 
-        return array_values(array_map('strval', (array) ($res->archivos ?? [])));
+        return array_values(array_map('strval', array_filter((array) $lista, 'is_scalar')));
     }
 
     /**
@@ -594,6 +595,16 @@ class ApiService
     public function crearSolicitudPresupuesto(array $datos): ?object
     {
         return $this->normalizeItem($this->post('crearSolicitudPresupuesto', $datos));
+    }
+
+    /**
+     * PUT actualizarSolicitudPresupuesto: UPDATE de todos los campos a la vez (fecha, hora,
+     * texto_plantilla, caracter, categoria, correo, visitaComercial, proyecto, expediente), así
+     * que hay que mandar también los que no cambian.
+     */
+    public function actualizarSolicitudPresupuesto(array $datos): bool
+    {
+        return $this->put('actualizarSolicitudPresupuesto', $datos) !== null;
     }
 
     public function obtenerDetalleSolicitud(string $codigo): ?object

@@ -5,23 +5,49 @@ namespace App\Http\Controllers;
 use App\Services\ApiService;
 use Illuminate\Http\Request;
 
+/**
+ * Solicitudes de presupuesto. Mientras no tengan presupuesto hecho se pueden editar.
+ * Los archivos adjuntos viven en la carpeta compartida de Gesplanet en
+ * solicitudes_presupuestos/{codigo} (la misma que lee la API en obtenerSolicitudPresupuestoPorCodigo)
+ * y se muestran por la ruta del terminal /archivos/solicitudes_presupuestos/{codigo}/{archivo}.
+ */
 class SolicitudesController extends Controller
 {
+    private const CARPETA = 'solicitudes_presupuestos';
+
+    private const REGLAS_ARCHIVOS = [
+        'archivos'   => ['nullable', 'array', 'max:10'],
+        'archivos.*' => ['file', 'mimes:jpg,jpeg,png,gif,webp,heic,heif,pdf,doc,docx,xls,xlsx,odt,ods,txt', 'max:10240'],
+    ];
+
+    private const MENSAJES = [
+        'archivos.max'     => 'Como máximo 10 archivos a la vez.',
+        'archivos.*.mimes' => 'Los archivos tienen que ser fotos (jpg, png…), PDF o documentos de Office.',
+        'archivos.*.max'   => 'Cada archivo puede ocupar como máximo 10 MB.',
+        'correo.email'     => 'El correo no es válido.',
+        'required'         => 'Falta :attribute.',
+        'fecha.date'       => 'La fecha no es válida.',
+        'hora.date_format' => 'La hora tiene que ser hh:mm.',
+    ];
+
+    private const CAMPOS = [
+        'fecha' => 'la fecha', 'hora' => 'la hora', 'proyecto' => 'el proyecto',
+        'caracter' => 'el carácter', 'categoria' => 'la categoría',
+    ];
+
     public function __construct(protected ApiService $api) {}
 
     public function crear(Request $request)
     {
-        $cliente    = $request->input('cliente', '');
-        $proyectos  = $this->api->obtenerProyectosSolicitud();
-        $caracteres = $this->api->obtenerCaracteresSolicitud();
-        $categorias = $this->api->obtenerCategoriasSolicitud();
-        $correos    = $cliente ? $this->api->obtenerCorreosCliente($cliente) : [];
+        $cliente = $request->input('cliente', '');
 
-        return view('solicitudes.crear', compact('cliente', 'proyectos', 'caracteres', 'categorias', 'correos'));
+        return view('solicitudes.crear', array_merge(['cliente' => $cliente], $this->opciones($cliente)));
     }
 
     public function store(Request $request)
     {
+        $request->validate($this->reglasCampos() + self::REGLAS_ARCHIVOS, self::MENSAJES, self::CAMPOS);
+
         $comercial = (int) session('comercial_id');
         $cliente   = $request->input('cliente', '');
 
@@ -34,7 +60,7 @@ class SolicitudesController extends Controller
 
         $datos = [
             'nuevo_codigo'   => $nuevoCodigo,
-            'fecha'          => $request->input('fecha', date('Y-m-d')),
+            'fecha'          => $this->fechaApi($request->input('fecha'), date('Y-m-d')),
             'hora'           => $request->input('hora', date('H:i')),
             'comercial'      => $comercial,
             'proyecto'       => $request->input('proyecto', '1'),
@@ -49,21 +75,36 @@ class SolicitudesController extends Controller
 
         $res = $this->api->crearSolicitudPresupuesto($datos);
 
-        if ($res !== null) {
-            return $cliente
-                ? redirect()->route('clientes.detalle', $cliente)->with('success', 'Solicitud creada correctamente.')
-                : redirect()->route('solicitudes.detalle', $nuevoCodigo)->with('success', 'Solicitud creada correctamente.');
+        if ($res === null) {
+            return back()->withInput()->with('error', 'Error al crear la solicitud.');
         }
 
-        return back()->withInput()->with('error', 'Error al crear la solicitud.');
+        $mensaje = "Solicitud {$nuevoCodigo} creada correctamente.";
+        [$subidos, $fallidos] = $this->subirArchivos($request, (string) $nuevoCodigo);
+        if ($subidos) $mensaje .= " {$subidos} archivo(s) adjuntado(s).";
+
+        // Si algún archivo falla, a la solicitud para volver a adjuntarlo
+        if ($fallidos) {
+            return redirect()->route('solicitudes.detalle', $nuevoCodigo)
+                ->with('error', "{$mensaje} Pero no se pudo subir: " . implode(', ', $fallidos) . '. Vuelve a adjuntarlo.');
+        }
+
+        return $cliente
+            ? redirect()->route('clientes.detalle', $cliente)->with('success', $mensaje)
+            : redirect()->route('solicitudes.detalle', $nuevoCodigo)->with('success', $mensaje);
     }
 
     public function detalle(string $codigo)
     {
         $solicitud = $this->api->obtenerDetalleSolicitud($codigo);
+        $editable  = $solicitud && ! $this->tienePresupuesto($solicitud);
+        $archivos  = $solicitud
+            ? $this->api->archivosDe(self::CARPETA . "/{$codigo}", (array) ($solicitud->imagenes ?? []))
+            : [];
 
         // La API devuelve SELECT * FROM SOLICITUD_PRESUPUESTO: solo los códigos de
         // carácter (CARACTER) y categoría (CATEGORIA_SOLICITUD); se traducen a descripción.
+        $opciones = $solicitud ? $this->opciones((string) ($solicitud->CLIENTE ?? '')) : [];
         if ($solicitud) {
             $buscar = function (array $lista, $cod) {
                 foreach ($lista as $o) {
@@ -74,13 +115,120 @@ class SolicitudesController extends Controller
                 return null;
             };
             if (empty($solicitud->DESC_CARACTER) && isset($solicitud->CARACTER)) {
-                $solicitud->DESC_CARACTER = $buscar($this->api->obtenerCaracteresSolicitud(), $solicitud->CARACTER);
+                $solicitud->DESC_CARACTER = $buscar($opciones['caracteres'], $solicitud->CARACTER);
             }
             if (empty($solicitud->DESCRIPCIONCATEGORIA) && isset($solicitud->CATEGORIA_SOLICITUD)) {
-                $solicitud->DESCRIPCIONCATEGORIA = $buscar($this->api->obtenerCategoriasSolicitud(), $solicitud->CATEGORIA_SOLICITUD);
+                $solicitud->DESCRIPCIONCATEGORIA = $buscar($opciones['categorias'], $solicitud->CATEGORIA_SOLICITUD);
             }
         }
 
-        return view('solicitudes.detalle', compact('solicitud', 'codigo'));
+        return view('solicitudes.detalle', array_merge(
+            compact('solicitud', 'codigo', 'editable', 'archivos'),
+            $opciones
+        ));
+    }
+
+    /**
+     * Guarda los cambios (solo si aún no hay presupuesto) y sube los archivos adjuntos.
+     * Con presupuesto hecho solo se pueden añadir archivos.
+     */
+    public function actualizar(Request $request, string $codigo)
+    {
+        $solicitud = $this->api->obtenerDetalleSolicitud($codigo);
+        abort_if(! $solicitud, 404, 'Solicitud no encontrada.');
+
+        $editable = ! $this->tienePresupuesto($solicitud);
+        $request->validate(($editable ? $this->reglasCampos() : []) + self::REGLAS_ARCHIVOS, self::MENSAJES, self::CAMPOS);
+
+        $mensajes = [];
+
+        if ($editable) {
+            $ok = $this->api->actualizarSolicitudPresupuesto([
+                'codigo'          => $codigo,
+                'fecha'           => $this->fechaApi($request->input('fecha'), $solicitud->FECHA ?? date('Y-m-d')),
+                'hora'            => $request->input('hora'),
+                'proyecto'        => $request->input('proyecto'),
+                'caracter'        => $request->input('caracter'),
+                'categoria'       => $request->input('categoria'),
+                'correo'          => (string) $request->input('correo', ''),
+                'texto_plantilla' => (string) $request->input('plantilla', ''),
+                // No se tocan desde aquí, pero el UPDATE los sobrescribe: se mandan como están
+                'expediente'      => ($solicitud->EXPEDIENTE ?? '') !== '' ? $solicitud->EXPEDIENTE : '0',
+                'visitaComercial' => ($solicitud->VISITACOMERCIAL ?? '') !== '' ? $solicitud->VISITACOMERCIAL : null,
+            ]);
+            if (! $ok) {
+                return back()->withInput()->with('error', 'No se pudo guardar la solicitud. Inténtalo de nuevo.');
+            }
+            $mensajes[] = 'Solicitud guardada.';
+        } elseif ($request->hasAny(['fecha', 'hora', 'proyecto', 'caracter', 'categoria', 'plantilla'])) {
+            $mensajes[] = 'La solicitud ya tiene presupuesto: no se han cambiado sus datos.';
+        }
+
+        [$subidos, $fallidos] = $this->subirArchivos($request, $codigo);
+        if ($subidos) $mensajes[] = "{$subidos} archivo(s) adjuntado(s).";
+
+        $redirect = redirect()->route('solicitudes.detalle', $codigo);
+        if ($fallidos) {
+            return $redirect->with('error', trim(implode(' ', $mensajes) . ' No se pudo subir: ' . implode(', ', $fallidos) . '. Vuelve a adjuntarlo.'));
+        }
+
+        return $redirect->with('success', implode(' ', $mensajes) ?: 'Sin cambios.');
+    }
+
+    /** Una solicitud con presupuesto hecho ya no se edita. */
+    private function tienePresupuesto(object $solicitud): bool
+    {
+        $p = trim((string) ($solicitud->PRESUPUESTO ?? ''));
+
+        return $p !== '' && $p !== '0';
+    }
+
+    private function reglasCampos(): array
+    {
+        return [
+            'fecha'     => ['required', 'date'],
+            'hora'      => ['required', 'date_format:H:i'],
+            'proyecto'  => ['required'],
+            'caracter'  => ['required'],
+            'categoria' => ['required'],
+            'correo'    => ['nullable', 'email'],
+            'plantilla' => ['nullable', 'string'],
+        ];
+    }
+
+    private function opciones(string $cliente): array
+    {
+        return [
+            'proyectos'  => $this->api->obtenerProyectosSolicitud(),
+            'caracteres' => $this->api->obtenerCaracteresSolicitud(),
+            'categorias' => $this->api->obtenerCategoriasSolicitud(),
+            'correos'    => $cliente !== '' ? $this->api->obtenerCorreosCliente($cliente) : [],
+        ];
+    }
+
+    /** Sube los archivos del campo archivos[] a solicitudes_presupuestos/{codigo}. Devuelve [subidos, nombres fallidos]. */
+    private function subirArchivos(Request $request, string $codigo): array
+    {
+        $subidos = 0;
+        $fallidos = [];
+        $sello = date('Ymd-His');
+
+        foreach ((array) $request->file('archivos', []) as $i => $f) {
+            if (! $f || ! $f->isValid()) {
+                continue;
+            }
+            $ext = strtolower($f->getClientOriginalExtension() ?: ($f->guessExtension() ?: 'bin'));
+            $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+            // La API pasa el nombre por Str::slug(): solo letras, números y guiones
+            $nombre = "solicitud-{$sello}-" . ($i + 1) . ".{$ext}";
+
+            if ($this->api->subirArchivo(self::CARPETA . "/{$codigo}", $f->getRealPath(), $nombre, $f->getMimeType() ?: 'application/octet-stream')) {
+                $subidos++;
+            } else {
+                $fallidos[] = $f->getClientOriginalName();
+            }
+        }
+
+        return [$subidos, $fallidos];
     }
 }
