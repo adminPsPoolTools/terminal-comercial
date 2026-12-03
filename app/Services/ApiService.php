@@ -389,6 +389,26 @@ class ApiService
         return $this->getArray('buscarArticulos', $filtros);
     }
 
+    /**
+     * Detalle de un artículo en el proyecto 1 (obtenerDetalleArticulo): CODIGO, DESCRIPCION, PVP e
+     * ->imagenes (URL de la API de la foto "articulos/{CODIGO}.ext", si existe).
+     * Ojo: la API sincroniza la carpeta de imágenes de artículos en cada llamada; cachéalo.
+     */
+    public function obtenerDetalleArticulo(string $codigo): ?object
+    {
+        return $this->getItem('obtenerDetalleArticulo', ['articulo' => $codigo]);
+    }
+
+    /**
+     * Disponibilidad de N unidades en el proyecto 1 (procedimiento DISPONIBILIDAD_ARTICULO de Gesplanet):
+     * DISPONIBILIDAD, PROVEEDOR, FECHA_REFERENCIA, MINIMO_DIAS_DISPONIBILIDAD,
+     * FECHA_PROXIMA_DISPONIBILIDAD, STOCK_DISPONIBLE, NO_CONTROLAR_STOCK.
+     */
+    public function obtenerDisponibilidadArticulo(string $codigo, int|float $unidades): ?object
+    {
+        return $this->getItem('obtenerDisponibilidadArticulo', ['articulo' => $codigo, 'unidades' => $unidades]);
+    }
+
     public function buscarIncidenciasSat(array $filtros): array
     {
         return $this->getArray('buscarIncidencias', $filtros);

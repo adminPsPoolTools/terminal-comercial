@@ -63,6 +63,10 @@ Route::middleware('auth.comercial')->group(function () {
     // Artículos
     Route::get('/articulos',      [ArticulosController::class, 'index'])->name('articulos.index');
     Route::get('/articulos/list', [ArticulosController::class, 'list'])->name('articulos.list');
+    // Los códigos de artículo son texto (pueden llevar "/", espacios…): van en ?codigo=
+    Route::get('/articulos/resumen',        [ArticulosController::class, 'resumen'])->name('articulos.resumen');
+    Route::get('/articulos/foto',           [ArticulosController::class, 'foto'])->name('articulos.foto');
+    Route::get('/articulos/disponibilidad', [ArticulosController::class, 'disponibilidad'])->name('articulos.disponibilidad');
 
     // Presupuestos
     Route::get('/presupuestos',             [PresupuestosController::class, 'index'])->name('presupuestos.index');
