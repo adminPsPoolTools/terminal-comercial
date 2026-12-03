@@ -6,8 +6,8 @@
     <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">{{ session('ok') }}</div>
   @endif
 
-  {{-- Acción principal siempre a mano en móvil --}}
-  <a href="{{ route('gastos.crear') }}" class="btn btn-primary w-full justify-center min-h-[44px] md:hidden">@include('partials.icon',['name'=>'plus']) Nuevo gasto</a>
+  {{-- Acción principal siempre a mano en móvil y tablet --}}
+  <a href="{{ route('gastos.crear') }}" class="btn btn-primary w-full justify-center min-h-[44px] lg:hidden">@include('partials.icon',['name'=>'plus']) Nuevo gasto</a>
 
   <x-filtros id="filtros-gastos">
     {{-- Por defecto, el mes natural en curso --}}
@@ -36,7 +36,7 @@
     </x-filtro>
     <div class="flex w-full sm:w-auto gap-2">
       <button id="btn-buscar" type="button" onclick="buscar()" data-filtros-buscar class="btn btn-primary flex-1 sm:flex-none justify-center min-h-[40px]">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
-      <a href="{{ route('gastos.crear') }}" class="hidden md:inline-flex btn btn-secondary justify-center min-h-[40px]">@include('partials.icon',['name'=>'plus']) Nuevo gasto</a>
+      <a href="{{ route('gastos.crear') }}" class="hidden lg:inline-flex btn btn-secondary justify-center min-h-[40px]">@include('partials.icon',['name'=>'plus']) Nuevo gasto</a>
     </div>
   </x-filtros>
 

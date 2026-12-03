@@ -4,12 +4,10 @@
 <div class="space-y-4">
 
   {{-- Date range global --}}
-  <div class="crm-card p-4">
-    <div class="flex flex-wrap gap-3 items-end">
+  <x-filtros id="filtros-listados">
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-desde" type="date" class="form-input" value="{{ date('Y-m-01') }}" style="min-width:140px"></div>
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha hasta</label><input id="inp-hasta" type="date" class="form-input" value="{{ date('Y-m-t') }}" style="min-width:140px"></div>
-    </div>
-  </div>
+  </x-filtros>
 
   {{-- Listado cards grid --}}
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

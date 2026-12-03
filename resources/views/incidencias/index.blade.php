@@ -2,17 +2,15 @@
 @section('title','Incidencias SAT') @section('page-title','Incidencias SAT')
 @section('content')
 <div class="space-y-4">
-  <div class="crm-card p-4">
-    <div class="flex flex-wrap gap-3 items-end">
+  <x-filtros id="filtros-incidencias">
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="date" class="form-input" style="min-width:160px" value="{{ date('Y-m-d', strtotime('-1 month')) }}"></div>
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Estado</label>
         <select id="sel-estado" class="form-select" style="min-width:150px">
           <option selected>Todos</option>
           @foreach($estados as $e)<option>{{ $e->ESTADO ?? '' }}</option>@endforeach
         </select></div>
-      <button id="btn-buscar" onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
-    </div>
-  </div>
+      <button id="btn-buscar" data-filtros-buscar onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
+  </x-filtros>
   <div id="div-inc" class="crm-card"><div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div></div>
 </div>
 @endsection

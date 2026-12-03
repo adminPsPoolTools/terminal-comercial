@@ -241,7 +241,7 @@ document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-toggle-filtros]');
   if (t) { CRM.filtros(t.getAttribute('data-toggle-filtros')); return; }
   var b = e.target.closest('[data-filtros-buscar]');
-  if (b && window.innerWidth < 768) {
+  if (b && window.innerWidth < 1024) {   // móvil y tablet
     var p = b.closest('[data-filtros]');
     if (p) CRM.filtros(p.id, false);   // plegar para ver los resultados
   }

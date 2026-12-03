@@ -2,8 +2,7 @@
 @section('title','Pedidos') @section('page-title','Pedidos')
 @section('content')
 <div class="space-y-4">
-  <div class="crm-card p-4">
-    <div class="flex flex-wrap gap-3 items-end">
+  <x-filtros id="filtros-pedidos">
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="date" class="form-input" value="{{ date('Y-01-01') }}" style="min-width:140px"></div>
       <div class="filter-group w-full sm:flex-1" style="min-width:160px"><label class="form-label">Título</label><input id="inp-titulo" type="text" class="form-input" placeholder="Buscar..."></div>
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Estado</label>
@@ -19,9 +18,8 @@
           <option value="3">Servido parcial</option>
           <option value="4">Servido total</option>
         </select></div>
-      <button id="btn-buscar" onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
-    </div>
-  </div>
+      <button id="btn-buscar" data-filtros-buscar onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
+  </x-filtros>
   <div id="div-pedidos" class="crm-card"><div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div></div>
 </div>
 @endsection

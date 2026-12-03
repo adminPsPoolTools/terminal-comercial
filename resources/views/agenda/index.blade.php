@@ -17,14 +17,14 @@
     </div>
   @endif
 
-  {{-- Filter bar (en móvil se pliega tras el botón "Filtros" para que se vean los resultados) --}}
+  {{-- Filtros (en móvil y tablet se pliegan tras el botón "Filtros" para que se vean los resultados) --}}
   <div class="crm-card p-4">
     <button type="button" id="btn-filtros" onclick="toggleFiltros()" aria-expanded="false" aria-controls="filtros-agenda"
-            class="md:hidden w-full flex items-center justify-between text-sm font-semibold text-slate-700">
+            class="lg:hidden w-full min-h-[40px] flex items-center justify-between text-sm font-semibold text-slate-700">
       <span class="flex items-center gap-2">@include('partials.icon', ['name'=>'search']) Filtros</span>
       <span id="filtros-flecha" class="text-slate-400 transition-transform">▾</span>
     </button>
-    <div id="filtros-agenda" class="hidden md:flex flex-wrap gap-3 items-end mt-3 md:mt-0">
+    <div id="filtros-agenda" class="hidden lg:flex flex-wrap gap-3 items-end mt-3 lg:mt-0">
 
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Fecha desde</label>
@@ -112,7 +112,7 @@
 <script>
 var _com = {{ session('comercial_id') }};
 
-// Móvil: mostrar/ocultar filtros. En ≥768px siempre visibles (md:flex).
+// Móvil y tablet: mostrar/ocultar filtros. En ≥1024px siempre visibles (lg:flex).
 function toggleFiltros(abrir) {
   var f = document.getElementById('filtros-agenda');
   var abierto = typeof abrir === 'boolean' ? abrir : f.classList.contains('hidden');
@@ -124,7 +124,7 @@ function toggleFiltros(abrir) {
 
 function buscarAgenda() {
   // En móvil, al buscar se pliegan los filtros para dejar a la vista los resultados
-  if (window.innerWidth < 768) toggleFiltros(false);
+  if (window.innerWidth < 1024) toggleFiltros(false);
   var btn = document.getElementById('btn-buscar');
   btn.disabled = true;
   $('#div-agenda').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');

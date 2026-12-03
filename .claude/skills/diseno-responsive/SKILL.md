@@ -35,8 +35,10 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
    Nunca `grid-cols-2/3` sin prefijo.
 5. **Filtros**: contenedor `flex flex-wrap gap-3 items-end`; cada grupo
    `filter-group w-full sm:w-auto`. Los `style="min-width:…"` no pasan de ~160px.
-   Si hay 4 o más filtros, en móvil van plegados tras un botón «Filtros» que se cierra solo
-   al buscar (patrón en `resources/views/agenda/index.blade.php`: `toggleFiltros()`).
+   **Todo panel de filtros va en `<x-filtros>`**: en móvil y tablet (< 1024 px) queda plegado tras
+   un botón «Filtros» y se cierra solo al buscar (botón con `data-filtros-buscar`). Las acciones
+   principales (Nuevo cliente, Nuevo gasto…) van **fuera** del panel en móvil/tablet (`lg:hidden`)
+   para que no queden escondidas. Solo un buscador de un campo puede ir sin plegar (`:plegable="false"`).
 6. **Fechas**: `<input type="date">` (calendario nativo, envía `aaaa-mm-dd`, el controlador lo
    normaliza con `fechaApi()`), nunca texto libre `dd/mm/aaaa`.
 7. **Texto largo**: en tarjetas, `break-words` + `min-w-0`. En celdas de tabla, ancho máximo
@@ -72,7 +74,7 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
 
 | Componente | Para qué |
 |---|---|
-| `<x-filtros id="…">` | Panel de filtros; en móvil plegado tras «Filtros». Botón de buscar con `data-filtros-buscar` → se pliega solo al buscar. `:plegable="false"` si hay ≤3 filtros |
+| `<x-filtros id="…">` | Panel de filtros; en móvil y tablet (< 1024 px) plegado tras «Filtros». Botón de buscar con `data-filtros-buscar` → se pliega solo al buscar. `:plegable="false"` si hay ≤3 filtros |
 | `<x-filtro label="…" for="…" [ancho="flex"]>` | Un campo del panel (ancho completo en móvil) |
 | `<x-cargando />` · `CRM.cargando()` en JS | Spinner de listado AJAX |
 | `<x-vacio>texto</x-vacio>` | Listado sin resultados |

@@ -5,8 +5,7 @@
 @section('content')
 <div class="space-y-4">
 
-  <div class="crm-card p-4">
-    <div class="flex flex-wrap gap-3 items-end">
+  <x-filtros id="filtros-presupuestos">
 
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Fecha desde</label>
@@ -82,12 +81,11 @@
         </div>
       </div>
 
-      <button id="btn-buscar" onclick="buscar()" class="btn btn-primary shrink-0 self-end">
+      <button id="btn-buscar" data-filtros-buscar onclick="buscar()" class="btn btn-primary w-full sm:w-auto justify-center shrink-0 self-end min-h-[40px]">
         @include('partials.icon',['name'=>'refresh']) Refrescar
       </button>
 
-    </div>
-  </div>
+  </x-filtros>
 
   <div id="div-presupuestos" class="crm-card">
     <div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm">

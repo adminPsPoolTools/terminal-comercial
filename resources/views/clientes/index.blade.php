@@ -2,8 +2,10 @@
 @section('title','Clientes') @section('page-title','Clientes')
 @section('content')
 <div class="space-y-4">
-  <div class="crm-card p-4">
-    <div class="flex flex-wrap gap-3 items-end">
+  {{-- Acción principal siempre a mano en móvil/tablet --}}
+  <a href="{{ route('clientes.crear') }}" class="btn btn-primary w-full justify-center min-h-[44px] lg:hidden">@include('partials.icon',['name'=>'plus']) Nuevo cliente</a>
+
+  <x-filtros id="filtros-clientes">
       <div class="filter-group w-full sm:flex-1" style="min-width:180px"><label class="form-label">Nombre / Código</label><input id="inp-busqueda" type="text" class="form-input" placeholder="Buscar cliente..."></div>
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Categoría</label>
         <select id="sel-cat" class="form-select" style="min-width:140px">
@@ -19,10 +21,9 @@
         <select id="sel-pob" class="form-select" style="min-width:130px">
           <option value="">Todas</option>
         </select></div>
-      <button id="btn-buscar" onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'search']) Buscar</button>
-      <a href="{{ route('clientes.crear') }}" class="btn btn-secondary shrink-0 self-end">@include('partials.icon',['name'=>'plus']) Nuevo cliente</a>
-    </div>
-  </div>
+      <button id="btn-buscar" data-filtros-buscar onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'search']) Buscar</button>
+      <a href="{{ route('clientes.crear') }}" class="hidden lg:inline-flex btn btn-secondary shrink-0 self-end">@include('partials.icon',['name'=>'plus']) Nuevo cliente</a>
+  </x-filtros>
   <div id="div-clientes" class="crm-card"><div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div></div>
 </div>
 @endsection
