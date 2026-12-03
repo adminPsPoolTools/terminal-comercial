@@ -70,19 +70,19 @@
                     placeholder="Cliente, motivo, kilómetros…">{{ old('comentario', $gasto->COMENTARIO ?? '') }}</textarea>
           <p class="mt-1 text-xs text-slate-400">Las tildes y la ñ se guardan sin acento (limitación de Gesplanet).</p>
         </div>
-        {{-- Pagado: check. Solo administración puede cambiarlo; el comercial lo ve sin poder tocarlo. --}}
+        {{-- Pagado: check que marca el propio comercial --}}
         @php $marcado = old('pagado', $pagado ? 'S' : 'N') === 'S'; @endphp
         <div class="sm:col-span-2">
-          @if($esAdmin)<input type="hidden" name="pagado" value="N">@endif
+          <input type="hidden" name="pagado" value="N">
           <label for="pagado"
                  class="flex min-h-[52px] items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors
-                        {{ $esAdmin ? 'cursor-pointer' : 'cursor-not-allowed opacity-70' }}
+                        cursor-pointer
                         has-[:checked]:border-green-500 has-[:checked]:bg-green-50 border-slate-200 bg-white">
-            <input id="pagado" type="checkbox" name="pagado" value="S" @checked($marcado) @disabled(! $esAdmin)
+            <input id="pagado" type="checkbox" name="pagado" value="S" @checked($marcado) 
                    class="h-6 w-6 shrink-0 rounded accent-green-600">
             <span class="flex-1 min-w-0">
               <span class="block font-head text-sm font-bold uppercase tracking-wide text-slate-800">Pagado</span>
-              <span class="block text-xs text-slate-500">{{ $esAdmin ? 'Márcalo cuando el gasto se haya abonado al comercial.' : 'Lo marca administración cuando el gasto se abona.' }}</span>
+              <span class="block text-xs text-slate-500">Márcalo si el gasto ya está pagado.</span>
             </span>
           </label>
         </div>

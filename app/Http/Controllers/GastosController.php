@@ -86,8 +86,8 @@ class GastosController extends Controller
             $comercial = (int) ($actual->VENDEDOR ?? $comercial);   // el gasto sigue siendo de su comercial
             $pagado = ($actual->PAGADO ?? 'N') === 'S' ? 'S' : 'N';
         }
-        // Solo administración marca un gasto como pagado
-        if ($this->esAdmin() && isset($datos['pagado'])) {
+        // El comercial decide si el gasto está pagado (check de la ficha)
+        if (isset($datos['pagado'])) {
             $pagado = $datos['pagado'];
         }
 
