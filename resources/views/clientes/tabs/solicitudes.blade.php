@@ -32,7 +32,7 @@
         @foreach($solicitudes as $row)
         <tr>
           <td class="font-mono text-xs font-semibold">
-            <a href="{{ route('solicitudes.detalle', $row->CODIGO ?? 0) }}" class="text-blue-600 hover:underline">
+            <a href="{{ route('solicitudes.detalle', $row->CODIGO ?? 0) }}" class="text-marca-700 hover:underline">
               {{ $row->CODIGO ?? '—' }}
             </a>
           </td>
@@ -42,7 +42,7 @@
           <td class="text-xs text-slate-500">{{ $row->DESC_CARACTER ?? '—' }}</td>
           <td class="font-mono text-xs">
             @if(!empty($row->PRESUPUESTO))
-              <a href="#" class="text-blue-600 hover:underline" title="Ver presupuesto {{ $row->PRESUPUESTO }}">
+              <a href="#" class="text-marca-700 hover:underline" title="Ver presupuesto {{ $row->PRESUPUESTO }}">
                 {{ $row->PRESUPUESTO }}
               </a>
             @else —

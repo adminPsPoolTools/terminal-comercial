@@ -13,7 +13,7 @@
       <p class="text-xs text-slate-500 mt-1">
         Fecha: <strong>{{ $cabecera->PED_FECHA ?? '—' }}</strong>
         @if(!empty($cabecera->FECHASERVIR)) · A servir: <strong>{{ $cabecera->FECHASERVIR }}</strong> @endif
-        @if(!empty($cabecera->PRESUPUESTO)) · Presupuesto: <a href="{{ route('presupuestos.detalle', $cabecera->PRESUPUESTO) }}" class="text-blue-600 hover:underline font-semibold">{{ $cabecera->PRESUPUESTO }}</a> @endif
+        @if(!empty($cabecera->PRESUPUESTO)) · Presupuesto: <a href="{{ route('presupuestos.detalle', $cabecera->PRESUPUESTO) }}" class="text-marca-700 hover:underline font-semibold">{{ $cabecera->PRESUPUESTO }}</a> @endif
       </p>
     </div>
     <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('pedidos.index') }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
@@ -52,7 +52,7 @@
       </dl>
       @if($cabecera->CLI_CODIGO ?? false)
         <div class="mt-3 pt-3 border-t border-slate-100">
-          <a href="{{ route('clientes.detalle', $cabecera->CLI_CODIGO) }}" class="text-xs text-blue-600 hover:underline">Ver ficha del cliente →</a>
+          <a href="{{ route('clientes.detalle', $cabecera->CLI_CODIGO) }}" class="text-xs text-marca-700 hover:underline">Ver ficha del cliente →</a>
         </div>
       @endif
     </div>

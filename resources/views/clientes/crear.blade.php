@@ -69,7 +69,7 @@
           <div class="flex gap-4 mt-1.5">
             @foreach(['N' => 'Nacional', 'I' => 'Intracomunitario', 'E' => 'Extracomunitario'] as $val => $lbl)
             <label class="flex items-center gap-1.5 text-sm text-slate-700 cursor-pointer">
-              <input type="radio" name="es_extracomunitario" value="{{ $val }}" {{ old('es_extracomunitario', 'N') === $val ? 'checked' : '' }} class="accent-blue-600">
+              <input type="radio" name="es_extracomunitario" value="{{ $val }}" {{ old('es_extracomunitario', 'N') === $val ? 'checked' : '' }} class="accent-marca-700">
               {{ $lbl }}
             </label>
             @endforeach

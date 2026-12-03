@@ -72,6 +72,10 @@ Route::middleware('auth.comercial')->group(function () {
     // Gastos
     Route::get('/gastos',      [GastosController::class, 'index'])->name('gastos.index');
     Route::get('/gastos/list', [GastosController::class, 'list'])->name('gastos.list');
+    Route::get('/gastos/nuevo', [GastosController::class, 'crear'])->name('gastos.crear');
+    Route::post('/gastos', [GastosController::class, 'guardar'])->name('gastos.store');
+    Route::get('/gastos/{codigo}', [GastosController::class, 'detalle'])->name('gastos.detalle')->where('codigo', '[0-9]+');
+    Route::post('/gastos/{codigo}', [GastosController::class, 'guardar'])->name('gastos.update')->where('codigo', '[0-9]+');
 
     // Pedidos (list before wildcard)
     Route::get('/pedidos',          [PedidosController::class, 'index'])->name('pedidos.index');

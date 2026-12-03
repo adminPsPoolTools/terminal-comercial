@@ -7,31 +7,20 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>@yield('title', 'CRM Comercial') · Ps-pool</title>
 
-  {{-- Tailwind CDN --}}
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            head: ['Outfit', 'ui-sans-serif', 'system-ui'],
-            body: ['DM Sans', 'ui-sans-serif', 'system-ui'],
-          },
-          colors: {
-            sidebar: {
-              DEFAULT: '#0d1b2a',
-              hover:   '#1b2e44',
-              active:  '#1d4ed8',
-              border:  'rgba(255,255,255,0.07)',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <meta name="theme-color" content="#042c5a">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/marca/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('img/marca/favicon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('img/marca/apple-touch-icon.png') }}">
 
-  {{-- Custom CSS --}}
-  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  {{-- Fuentes: preconnect + link (más rápido que @import dentro del CSS) --}}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+
+  {{-- CSS propio y después Tailwind compilado (npm run css). El orden importa: las utilidades
+       de Tailwind ganan a app.css, igual que con el antiguo CDN. --}}
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}?v={{ @filemtime(public_path('css/tailwind.css')) }}">
 
   @stack('styles')
 </head>
@@ -45,24 +34,19 @@
 
   {{-- ══ SIDEBAR ════════════════════════════════════════ --}}
   <aside id="sidebar"
-         class="fixed top-0 left-0 bottom-0 w-64 bg-[#0d1b2a] flex flex-col overflow-y-auto overflow-x-hidden z-50">
+         class="fixed top-0 left-0 bottom-0 w-64 bg-sidebar flex flex-col overflow-y-auto overflow-x-hidden z-50">
 
     {{-- Logo --}}
-    <div class="flex items-center gap-3 px-5 py-4 border-b border-white/[.07] shrink-0">
-      <img src="{{ asset('logo_Gesplanet.jpg') }}" alt="Gesplanet"
-           class="h-8 w-auto object-contain brightness-0 invert opacity-90"
-           onerror="this.style.display='none'">
-      <div>
-        <div class="font-head font-bold text-sm text-slate-50 leading-tight">Ps-pool</div>
-        <div class="text-[10px] text-slate-500 uppercase tracking-widest">CRM Comercial</div>
-      </div>
-    </div>
+    <a href="{{ route('agenda.index') }}" class="block px-5 pt-5 pb-4 border-b border-sidebar-border shrink-0">
+      <x-logo variante="blanco" class="h-10 w-auto" />
+      <div class="mt-2 text-[10px] font-semibold text-marca-300 uppercase tracking-[0.2em]">Terminal comercial</div>
+    </a>
 
     {{-- Nav --}}
     <nav class="flex-1 px-3 py-4 space-y-0.5">
 
       {{-- Sección Principal --}}
-      <p class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-600">Principal</p>
+      <p class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-marca-300/70">Principal</p>
 
       @php
         $nav = [
@@ -78,7 +62,7 @@
 
       @foreach($nav as $item)
         <a href="{{ route($item['route']) }}"
-           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
            data-route="{{ $item['route'] }}">
           @include('partials.icon', ['name' => $item['icon']])
           {{ $item['label'] }}
@@ -90,7 +74,7 @@
       @endforeach
 
       {{-- Sección Análisis --}}
-      <p class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-600">Análisis</p>
+      <p class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-marca-300/70">Análisis</p>
 
       @php
         $navAnalisis = [
@@ -102,7 +86,7 @@
 
       @foreach($navAnalisis as $item)
         <a href="{{ route($item['route']) }}"
-           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white {{ request()->routeIs($item['route']) ? 'active' : '' }}"
            data-route="{{ $item['route'] }}">
           @include('partials.icon', ['name' => $item['icon']])
           {{ $item['label'] }}
@@ -110,17 +94,17 @@
       @endforeach
 
       {{-- Sección Otros --}}
-      <p class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-600">Otros</p>
+      <p class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-marca-300/70">Otros</p>
 
       <a href="{{ route('rrhh.index') }}"
-         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium hover:text-white {{ request()->routeIs('rrhh.index') ? 'active' : '' }}">
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white {{ request()->routeIs('rrhh.index') ? 'active' : '' }}">
         @include('partials.icon', ['name' => 'briefcase'])
         Recursos Humanos
       </a>
 
       {{-- Agenda técnico (no protegida por auth, referencia fija) --}}
       <a href="{{ route('agenda.index') }}?tecnico=1"
-         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium hover:text-white">
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-marca-100/80 text-sm font-medium hover:text-white">
         @include('partials.icon', ['name' => 'clock'])
         Agenda Técnico
         <span id="badge-alarma-t" class="ml-auto hidden text-[10px] font-bold bg-red-500 text-white rounded-full px-2 py-0.5">0</span>
@@ -129,10 +113,10 @@
     </nav>
 
     {{-- User footer --}}
-    <div class="shrink-0 p-3 border-t border-white/[.07]">
+    <div class="shrink-0 p-3 border-t border-sidebar-border">
       <div class="flex items-center gap-3 px-2.5 py-2 rounded-lg bg-white/[.04]">
         <div id="user-avatar"
-             class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-violet-600
+             class="w-8 h-8 rounded-full bg-gradient-to-br from-marca-500 to-marca-900
                     flex items-center justify-center text-white text-xs font-bold font-head shrink-0">
           {{ strtoupper(substr(session('comercial_nombre', '?'), 0, 1)) }}
         </div>
@@ -140,13 +124,13 @@
           <div class="text-xs font-semibold text-slate-100 truncate">
             {{ session('comercial_nombre', 'No identificado') }}
           </div>
-          <div class="text-[10px] text-slate-500">Comercial</div>
+          <div class="text-[10px] text-marca-200/70">Comercial</div>
         </div>
         {{-- Logout --}}
         <form method="POST" action="{{ route('auth.logout') }}" class="ml-auto">
           @csrf
           <button type="submit" title="Cerrar sesión"
-                  class="text-slate-600 hover:text-red-400 transition-colors">
+                  class="p-2 -m-2 text-marca-200/70 hover:text-red-300 transition-colors">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
@@ -217,6 +201,32 @@ function closeSidebar() {
 }
 // close on Escape
 document.addEventListener('keydown', function(e) { if(e.key==='Escape') closeSidebar(); });
+
+// ── Componentes: panel de filtros plegable en móvil (x-filtros) y HTML de carga ──
+window.CRM = window.CRM || {};
+CRM.cargando = function (texto) {
+  return '<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> ' + (texto || 'Cargando...') + '</div>';
+};
+CRM.filtros = function (id, abrir) {
+  var p = document.getElementById(id); if (!p) return;
+  if (abrir === undefined) abrir = p.classList.contains('hidden');
+  p.classList.toggle('hidden', !abrir);
+  p.classList.toggle('flex', abrir);
+  var b = document.querySelector('[data-toggle-filtros="' + id + '"]');
+  if (b) {
+    b.setAttribute('aria-expanded', abrir);
+    var c = b.querySelector('[data-chevron]'); if (c) c.classList.toggle('rotate-180', abrir);
+  }
+};
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-toggle-filtros]');
+  if (t) { CRM.filtros(t.getAttribute('data-toggle-filtros')); return; }
+  var b = e.target.closest('[data-filtros-buscar]');
+  if (b && window.innerWidth < 768) {
+    var p = b.closest('[data-filtros]');
+    if (p) CRM.filtros(p.id, false);   // plegar para ver los resultados
+  }
+});
 
 // ── CSRF header for all AJAX ────────────────────────────────
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });

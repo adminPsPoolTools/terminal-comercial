@@ -47,7 +47,7 @@
         @foreach($columnas as [$campo, $etq, $tipo])
           @php $v = $f->{$campo} ?? null; @endphp
           @if($tipo === 'cliente' && $v !== null && $v !== '')
-            <td class="font-mono text-xs"><a href="{{ route('clientes.detalle', trim((string) $v)) }}" class="text-blue-600 hover:underline">{{ trim((string) $v) }}</a></td>
+            <td class="font-mono text-xs"><a href="{{ route('clientes.detalle', trim((string) $v)) }}" class="text-marca-700 hover:underline">{{ trim((string) $v) }}</a></td>
           @else
             <td class="{{ in_array($tipo, ['money','int']) ? 'td-right font-mono text-sm' : 'text-sm' }}">{{ $fmt($v, $tipo) }}</td>
           @endif

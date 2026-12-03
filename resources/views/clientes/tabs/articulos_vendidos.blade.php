@@ -29,7 +29,7 @@
         @foreach($articulos as $row)
         <tr>
           <td class="font-mono text-xs font-semibold">
-            <a href="{{ route('articulos.index') }}" class="text-blue-600 hover:underline" title="Ver artículo {{ $row->ARTICULO ?? '' }}">
+            <a href="{{ route('articulos.index') }}" class="text-marca-700 hover:underline" title="Ver artículo {{ $row->ARTICULO ?? '' }}">
               {{ $row->ARTICULO ?? '—' }}
             </a>
           </td>

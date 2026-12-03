@@ -206,6 +206,60 @@ class ApiService
         return $this->getArray('buscarGastos', $filtros);
     }
 
+    /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs de la API). */
+    public function obtenerGasto(string $codigo): ?object
+    {
+        return $this->getItem('obtenerDetalleGasto', ['gasto' => $codigo]);
+    }
+
+    /**
+     * Crea (codigo 0) o actualiza un gasto (POST actualizarOCrearGasto, UPDATE OR INSERT en HGASTOS).
+     * Campos: codigo, gasto, mediocobro, fecha (aaaa-mm-dd), comentario, importe, vendedor, pagado (S/N).
+     * Devuelve el código del gasto o null si falla.
+     */
+    public function guardarGasto(array $datos): ?string
+    {
+        $res = $this->toObject($this->request('POST', $this->makeApiUrl('actualizarOCrearGasto'), $datos));
+
+        return isset($res->codigo) ? (string) $res->codigo : null;
+    }
+
+    /**
+     * Sube un archivo a la carpeta de la API (POST subirArchivo, multipart: archivo + ruta),
+     * p. ej. el ticket de un gasto en "gastos/{codigo}". La API responde con una redirección.
+     */
+    public function subirArchivo(string $ruta, string $rutaLocal, string $nombre, string $mime = 'application/octet-stream'): bool
+    {
+        foreach ($this->candidateUrls($this->makeApiUrl('subirArchivo')) as $url) {
+            if (isset(self::$unreachableHosts[$this->hostKey($url)])) {
+                continue;
+            }
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => ['ruta' => $ruta, 'archivo' => new \CURLFile($rutaLocal, $mime, $nombre)],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => false,   // la API responde redirect()->back()
+                CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
+                CURLOPT_TIMEOUT => max($this->timeout, 60),
+                CURLOPT_USERAGENT => $this->userAgent,
+                CURLOPT_SSL_VERIFYPEER => $this->verifySsl,
+                CURLOPT_SSL_VERIFYHOST => $this->verifySsl ? 2 : 0,
+            ]);
+            $body = curl_exec($ch);
+            $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error = curl_error($ch);
+            curl_close($ch);
+
+            if ($body !== false && $status >= 200 && $status < 400) {
+                return true;
+            }
+            Log::warning('ApiService::subirArchivo falló', ['url' => $url, 'status' => $status, 'error' => $error, 'ruta' => $ruta]);
+        }
+
+        return false;
+    }
+
     public function obtenerTiposGasto(): array
     {
         return $this->getArray('obtenerTiposGasto');

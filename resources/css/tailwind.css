@@ -1,0 +1,4 @@
+/* Entrada de Tailwind. Salida: public/css/tailwind.css (npm run css). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

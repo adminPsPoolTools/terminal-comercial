@@ -35,7 +35,7 @@
           <td class="text-xs text-slate-500">{{ $row->DGRUPO ?? '—' }}</td>
           <td class="text-xs text-slate-500">{{ $row->DFAMILIA ?? '—' }}</td>
           <td class="font-mono text-xs font-semibold">
-            <a href="{{ route('articulos.index') }}" class="text-blue-600 hover:underline" title="Ver artículo {{ $row->CODIGO ?? '' }}">
+            <a href="{{ route('articulos.index') }}" class="text-marca-700 hover:underline" title="Ver artículo {{ $row->CODIGO ?? '' }}">
               {{ $row->CODIGO ?? '—' }}
             </a>
           </td>

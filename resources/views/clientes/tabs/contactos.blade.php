@@ -36,7 +36,7 @@
           <td class="text-xs">{{ $row->TELEFONOMOVIL ?? '—' }}</td>
           <td class="text-xs">
             @if(!empty($row->CORREO))
-              <a href="mailto:{{ $row->CORREO }}" class="text-blue-600 hover:underline">{{ $row->CORREO }}</a>
+              <a href="mailto:{{ $row->CORREO }}" class="text-marca-700 hover:underline">{{ $row->CORREO }}</a>
             @else —
             @endif
           </td>

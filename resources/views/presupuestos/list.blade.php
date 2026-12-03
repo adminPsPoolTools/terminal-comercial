@@ -52,14 +52,14 @@ $totalIva += $row->IMP_C_IVA ?? $row->TOTAL ?? 0;
         @if(!is_null($row->CODIGO ?? null))
         <tr>
           <td class="font-mono text-xs font-semibold whitespace-nowrap">
-            <a href="{{ route('presupuestos.detalle', $row->CODIGO) }}" class="text-blue-600 hover:underline">
+            <a href="{{ route('presupuestos.detalle', $row->CODIGO) }}" class="text-marca-700 hover:underline">
               {{ $row->CODIGO }}
             </a>
           </td>
           <td class="text-xs whitespace-nowrap">{{ $row->FECHA ?? '—' }}</td>
           @if(!$hideCliente)
           <td class="text-xs" style="white-space:normal; word-break:break-word; max-width:160px">
-            <a href="{{ route('clientes.detalle', $row->CLIENTE ?? 0) }}" class="text-blue-600 hover:underline">
+            <a href="{{ route('clientes.detalle', $row->CLIENTE ?? 0) }}" class="text-marca-700 hover:underline">
               {{ $row->DESCRIPCION_CLIENTE ?? $row->CLIENTE ?? '—' }}
             </a>
           </td>

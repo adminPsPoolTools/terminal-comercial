@@ -1,9 +1,9 @@
 /* ============================================================
-   CRM Ps-pool – Custom CSS (complementa Tailwind CDN)
+   CRM Ps-pool – Custom CSS (complementa public/css/tailwind.css)
    Fuentes: Outfit + DM Sans via Google Fonts
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap');
+/* Las fuentes se cargan con <link> en el <head> de cada layout (más rápido que @import). */
 
 :root {
   --sidebar-w: 256px;
@@ -43,7 +43,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 }
 
 /* ─ Table responsive wrapper ───────────────────────────────── */
-/* !important: Tailwind CDN inyecta sus estilos DESPUÉS de este fichero, así que una
+/* !important: tailwind.css se carga DESPUÉS de este fichero, así que una
    clase como "overflow-hidden" en el mismo elemento anulaba el scroll y la tabla quedaba
    recortada (sobre todo en móvil/tablet). El wrapper SIEMPRE debe poder desplazarse. */
 .table-wrapper {
@@ -84,7 +84,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
   color: #1e293b;
   white-space: nowrap;
 }
-.crm-table tbody tr:hover td { background: #eff6ff; }
+.crm-table tbody tr:hover td { background: #eef8fd; }
 .crm-table tbody tr:last-child td { border-bottom: none; }
 .crm-table .td-right { text-align: right; font-variant-numeric: tabular-nums; }
 .crm-table .td-center { text-align: center; }
@@ -107,7 +107,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 .badge-green   { background: #dcfce7; color: #166534; }
 .badge-yellow  { background: #fef9c3; color: #854d0e; }
 .badge-red     { background: #fee2e2; color: #991b1b; }
-.badge-blue    { background: #dbeafe; color: #1e40af; }
+.badge-blue    { background: #d7eefa; color: #03457a; }
 .badge-gray    { background: #f1f5f9; color: #475569; }
 .badge-orange  { background: #ffedd5; color: #9a3412; }
 
@@ -119,10 +119,10 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
   cursor: pointer; border: none; transition: all 0.15s;
   text-decoration: none;
 }
-.btn-primary  { background: #2563eb; color: white; }
-.btn-primary:hover  { background: #1d4ed8; }
+.btn-primary  { background: #00588e; color: white; }
+.btn-primary:hover  { background: #042c5a; }
 .btn-secondary { background: white; color: #374151; border: 1.5px solid #e2e8f0; }
-.btn-secondary:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+.btn-secondary:hover { border-color: #00588e; color: #00588e; background: #eef8fd; }
 .btn-danger   { background: #fee2e2; color: #991b1b; border: 1.5px solid #fca5a5; }
 .btn-danger:hover { background: #ef4444; color: white; border-color: #ef4444; }
 .btn-sm { padding: 5px 12px; font-size: 0.75rem; }
@@ -142,8 +142,8 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
   outline: none;
 }
 .form-input:focus, .form-select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+  border-color: #1c9fd4;
+  box-shadow: 0 0 0 3px rgba(28,159,212,.18);
 }
 .form-input[readonly] { background: #f8fafc; color: #94a3b8; }
 .form-select {
@@ -188,7 +188,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 .spinner {
   width: 20px; height: 20px;
   border: 2px solid #e2e8f0;
-  border-top-color: #2563eb;
+  border-top-color: #00588e;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   display: inline-block;
@@ -208,7 +208,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 /* ─ Nav active state ─────────────────────────────────────────── */
 .nav-link { transition: all 0.15s; }
 .nav-link:hover { background: rgba(255,255,255,.06); }
-.nav-link.active { background: #1d4ed8 !important; color: white !important; }
+.nav-link.active { background: #00588e !important; color: white !important; }
 .nav-link.active svg { opacity: 1 !important; }
 
 /* ─ Content area ─────────────────────────────────────────────── */

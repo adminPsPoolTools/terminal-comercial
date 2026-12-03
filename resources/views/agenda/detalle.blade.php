@@ -53,7 +53,7 @@
         @endif @endforeach
         <div class="dl-row"><dt>Expediente</dt><dd>
           @if($expediente > 0)
-            <a href="{{ route('expedientes.detalle', $expediente) }}" class="text-blue-600 hover:underline font-semibold">{{ $expediente }}</a>
+            <a href="{{ route('expedientes.detalle', $expediente) }}" class="text-marca-700 hover:underline font-semibold">{{ $expediente }}</a>
           @else — @endif
         </dd></div>
       </dl>

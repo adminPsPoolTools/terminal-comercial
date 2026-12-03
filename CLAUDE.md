@@ -3,6 +3,14 @@
 Laravel 10 + Blade + Tailwind (CDN) + jQuery. Sin base de datos propia: todos los datos vienen
 de la API GesPlanet (`App\Services\ApiService`, base URL en `config/crm.php`).
 
+## Diseño, marca y CSS
+
+- Tailwind va **compilado** en `public/css/tailwind.css` (no CDN). Tras añadir o cambiar
+  clases: `npm run css`, y sube el CSS generado (el servidor no ejecuta Node).
+- Colores corporativos `marca-*` (azules de www.ps-pool.com) y logos con `<x-logo>`; nada de
+  `blue-*`/`indigo-*`. Componentes Blade en `resources/views/components/`.
+- Para diseñar o rediseñar pantallas, usa el agente **`disenador-terminal`**.
+
 ## Diseño responsive (obligatorio)
 
 Los comerciales usan el terminal sobre todo en **móvil y tablet**. Todo cambio en vistas,

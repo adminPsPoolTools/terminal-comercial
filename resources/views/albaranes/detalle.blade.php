@@ -50,12 +50,12 @@
       </dl>
       @if(!empty($cabecera->PRESUPUESTO))
         <p class="text-xs text-slate-400 mt-3">Presupuesto origen:
-          <a href="{{ route('presupuestos.detalle', $cabecera->PRESUPUESTO) }}" class="text-blue-600 hover:underline font-mono font-semibold">{{ $cabecera->PRESUPUESTO }}</a>
+          <a href="{{ route('presupuestos.detalle', $cabecera->PRESUPUESTO) }}" class="text-marca-700 hover:underline font-mono font-semibold">{{ $cabecera->PRESUPUESTO }}</a>
         </p>
       @endif
       @if($cabecera->CODIGO_CLIENTE ?? false)
         <div class="mt-3 pt-3 border-t border-slate-100">
-          <a href="{{ route('clientes.detalle', $cabecera->CODIGO_CLIENTE) }}" class="text-xs text-blue-600 hover:underline">Ver ficha del cliente →</a>
+          <a href="{{ route('clientes.detalle', $cabecera->CODIGO_CLIENTE) }}" class="text-xs text-marca-700 hover:underline">Ver ficha del cliente →</a>
         </div>
       @endif
     </div>

@@ -25,9 +25,9 @@
   <ul class="md:hidden divide-y divide-slate-100">
     @foreach($filas as $row)
       @php $expediente = (int) ($row->EXPEDIENTE ?? 0); @endphp
-      <li class="relative p-4 active:bg-blue-50">
+      <li class="relative p-4 active:bg-marca-50">
         <div class="flex items-start justify-between gap-3">
-          <a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="font-medium text-blue-600 leading-snug break-words min-w-0 after:absolute after:inset-0">
+          <a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="font-medium text-marca-700 leading-snug break-words min-w-0 after:absolute after:inset-0">
             {{ trim((string) ($row->TITULO ?? '')) ?: 'Sin título' }}
           </a>
           <span class="badge {{ $claseEstado($row->ESTADO ?? '') }} shrink-0">{{ ($row->ESTADO ?? '') ?: '—' }}</span>
@@ -65,11 +65,11 @@
         @foreach($filas as $row)
           @php $expediente = (int) ($row->EXPEDIENTE ?? 0); @endphp
           <tr>
-            <td class="font-mono text-xs"><a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="text-blue-600 hover:underline">{{ $row->CODIGO }}</a></td>
+            <td class="font-mono text-xs"><a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="text-marca-700 hover:underline">{{ $row->CODIGO }}</a></td>
             <td class="font-medium">{{ $fecha($row->FECHA ?? null) }}</td>
             <td>{{ $hora($row->HORA ?? null) ?: '—' }}</td>
             <td class="font-medium" style="max-width:22rem; overflow:hidden; text-overflow:ellipsis" title="{{ $row->TITULO ?? '' }}">
-              <a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="text-blue-600 hover:underline">{{ $row->TITULO ?? '—' }}</a>
+              <a href="{{ route('agenda.detalle', $row->CODIGO) }}" class="text-marca-700 hover:underline">{{ $row->TITULO ?? '—' }}</a>
             </td>
             <td class="text-slate-500 text-xs">{{ $row->USUARIO_ULTIMO_ESTADO ?? '—' }}</td>
             <td><span class="badge {{ $claseEstado($row->ESTADO ?? '') }}">{{ ($row->ESTADO ?? '') ?: '—' }}</span></td>

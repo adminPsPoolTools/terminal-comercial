@@ -31,7 +31,7 @@
     @foreach($tarjetas as $l)
     <div class="crm-card p-5 hover:shadow-md transition-shadow">
       <div class="flex items-start gap-3 mb-3">
-        <div class="p-2 bg-blue-50 rounded-lg text-blue-600">
+        <div class="p-2 bg-marca-50 rounded-lg text-marca-700">
           @include('partials.icon', ['name' => $l['icon']])
         </div>
         <h3 class="font-head font-semibold text-sm text-slate-800 leading-snug flex-1">{{ $l['label'] }}</h3>

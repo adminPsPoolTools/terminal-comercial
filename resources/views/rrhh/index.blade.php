@@ -6,7 +6,7 @@
   {{-- Header card --}}
   <div class="crm-card p-6">
     <div class="flex items-center gap-4">
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-xl font-head font-bold shrink-0">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-marca-500 to-marca-900 flex items-center justify-center text-white text-xl font-head font-bold shrink-0">
         {{ strtoupper(substr($nombre ?? '?', 0, 2)) }}
       </div>
       <div>
@@ -22,7 +22,7 @@
       $acciones = [
         ['label'=>'Fichar entrada', 'color'=>'bg-emerald-50 text-emerald-700 border-emerald-200', 'icon'=>'check'],
         ['label'=>'Fichar salida',  'color'=>'bg-red-50 text-red-700 border-red-200',             'icon'=>'x'],
-        ['label'=>'Ver nóminas',    'color'=>'bg-blue-50 text-blue-700 border-blue-200',           'icon'=>'file-text'],
+        ['label'=>'Ver nóminas',    'color'=>'bg-marca-50 text-marca-800 border-marca-200',           'icon'=>'file-text'],
         ['label'=>'Solicitar día',  'color'=>'bg-amber-50 text-amber-700 border-amber-200',        'icon'=>'calendar'],
       ];
     @endphp

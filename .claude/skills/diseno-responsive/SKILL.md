@@ -50,6 +50,53 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
 11. **Estados de carga y error** en cada listado AJAX: spinner mientras carga y `.fail()` con
     mensaje (nunca dejar el spinner girando para siempre).
 
+## Marca PS Pool (sacada de www.ps-pool.com)
+
+| Token Tailwind | Hex | Uso |
+|---|---|---|
+| `marca-900` / `bg-sidebar` | `#042C5A` | marino corporativo: menú lateral, login, hover del botón principal |
+| `marca-700` | `#00588E` | azul corporativo: botón principal, enlaces, elemento activo |
+| `marca-500` | `#1C9FD4` | celeste corporativo: foco de campos, acentos, degradados |
+| `marca-50/100/200` | — | fondos suaves (hover de filas, zonas de subida) |
+
+- Paleta completa en `tailwind.config.js` (`marca-50` … `marca-950`). En `public/css/app.css`
+  las clases propias (`.btn-primary`, `.form-input:focus`, `.nav-link.active`…) ya usan estos hex.
+- **Prohibido** en vistas: `blue-*`, `indigo-*`, `violet-*`, `sky-*` y hex sueltos. Texto y
+  neutros en `slate-*`; verde/amarillo/rojo solo para estados (`<x-estado>`).
+- Logos en `public/img/marca/`, siempre con `<x-logo>`: `variante="color"` sobre fondo claro,
+  `variante="blanco"` sobre marino, `variante="isotipo"` (solo la esfera) en huecos pequeños.
+  Favicon y `theme-color` ya están en los layouts.
+- Fuentes: Outfit (`font-head`, títulos) y DM Sans (`font-body`, texto).
+
+## Componentes Blade (`resources/views/components/`)
+
+| Componente | Para qué |
+|---|---|
+| `<x-filtros id="…">` | Panel de filtros; en móvil plegado tras «Filtros». Botón de buscar con `data-filtros-buscar` → se pliega solo al buscar. `:plegable="false"` si hay ≤3 filtros |
+| `<x-filtro label="…" for="…" [ancho="flex"]>` | Un campo del panel (ancho completo en móvil) |
+| `<x-cargando />` · `CRM.cargando()` en JS | Spinner de listado AJAX |
+| `<x-vacio>texto</x-vacio>` | Listado sin resultados |
+| `<x-estado :texto="…" [color="…"]>` | Insignia con color deducido del texto (pendiente, realizado, cerrado…) |
+| `<x-cabecera-ficha titulo subtitulo volver>` | Cabecera de ficha con título largo y botón Volver |
+| `<x-logo variante="…">` | Logo corporativo |
+
+Pantallas de referencia: `expedientes/index` + `list` (listado), `gastos/index` + `list`
+(listado con acción principal y totales), `gastos/ficha` (formulario móvil con foto).
+
+Cuidado con Blade: un `{{-- --}}` dentro de otro comentario lo cierra antes de tiempo, y un
+`<x-algo>` dentro de `<script>`, aunque sea en un comentario JS, se compila como componente.
+
+## Rendimiento
+
+- **Tailwind va compilado**, no por CDN: `public/css/tailwind.css` (unos 20 KB). Tras añadir o
+  cambiar clases en vistas o controladores: **`npm run css`** (o `npm run css:watch` mientras se
+  trabaja). El CSS compilado se sube a git, porque el servidor no ejecuta Node. Las clases
+  generadas dinámicamente (`'bg-' . $color . '-100'`) no se compilan: escríbelas enteras.
+- Orden en el `<head>`: `app.css` y después `tailwind.css` (las utilidades ganan, como con el CDN).
+- Nada de librerías nuevas ni CDN de JS/CSS. Solo jQuery, que ya está.
+- Imágenes con `width`/`height`, `loading="lazy"` y tamaño razonable (logos ≤ 30 KB).
+- Listados con filtro por defecto acotado (mes en curso, último mes…) para no cargar todo el histórico.
+
 ## Antipatrones (búscalos antes de terminar)
 
 ```
@@ -58,6 +105,8 @@ grid-cols-[2-9](?![^"]*\b(sm|md|lg):) → rejilla sin versión móvil
 style="[^"]*width:\s*\d{3,}px         → ancho fijo
 type="text"[^>]*dd/mm                 → fecha como texto
 <table(?![^>]*crm-table)              → tabla fuera del sistema de estilos
+-(blue|indigo|violet|sky)-[0-9]       → color fuera de la marca (usa marca-*)
+cdn.tailwindcss.com                   → Tailwind por CDN (lento): usa el compilado
 ```
 
 ```bash

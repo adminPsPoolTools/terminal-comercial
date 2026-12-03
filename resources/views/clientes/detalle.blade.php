@@ -12,7 +12,7 @@
   {{-- Header card --}}
   <div class="crm-card p-6">
     <div class="flex flex-col sm:flex-row sm:items-start gap-4">
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xl font-head font-bold shrink-0">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-marca-500 to-marca-900 flex items-center justify-center text-white text-xl font-head font-bold shrink-0">
         {{ strtoupper(substr($cliente->DESCRIPCION ?? '?', 0, 2)) }}
       </div>
       <div class="flex-1 min-w-0">
@@ -63,8 +63,8 @@
         <div class="dl-row">
           <dt>{{ $label }}</dt>
           <dd class="break-all">
-            @if($label==='Email') <a href="mailto:{{ $value }}" class="text-blue-600 hover:underline">{{ $value }}</a>
-            @elseif($label==='Web') <a href="{{ $value }}" target="_blank" class="text-blue-600 hover:underline">{{ $value }}</a>
+            @if($label==='Email') <a href="mailto:{{ $value }}" class="text-marca-700 hover:underline">{{ $value }}</a>
+            @elseif($label==='Web') <a href="{{ $value }}" target="_blank" class="text-marca-700 hover:underline">{{ $value }}</a>
             @else {{ $value }} @endif
           </dd>
         </div>
@@ -164,7 +164,7 @@
         ['id'=>'tab-horarios',   'label'=>'Horarios'],
       ] as $i => $tab)
       <button class="tab-btn shrink-0 px-4 py-3 text-sm font-medium transition-colors border-b-2
-                     {{ $i === 0 ? 'text-blue-600 border-blue-600' : 'text-slate-400 border-transparent hover:text-slate-600' }}"
+                     {{ $i === 0 ? 'text-marca-700 border-marca-700' : 'text-slate-400 border-transparent hover:text-slate-600' }}"
               data-tab="{{ $tab['id'] }}"
               onclick="switchTab(this)">
         {{ $tab['label'] }}
@@ -208,10 +208,10 @@ function tabUrl(tab) {
 
 function switchTab(btn) {
   document.querySelectorAll('.tab-btn').forEach(function(b) {
-    b.classList.remove('text-blue-600','border-blue-600');
+    b.classList.remove('text-marca-700','border-marca-700');
     b.classList.add('text-slate-400','border-transparent');
   });
-  btn.classList.add('text-blue-600','border-blue-600');
+  btn.classList.add('text-marca-700','border-marca-700');
   btn.classList.remove('text-slate-400','border-transparent');
 
   var url = tabUrl(btn.dataset.tab);

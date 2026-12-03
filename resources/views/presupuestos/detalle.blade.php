@@ -61,17 +61,17 @@
       </dl>
       @if(!empty($cabecera->PEDIDO))
         <p class="text-xs text-slate-400 mt-3">Pedido destino:
-          <a href="{{ route('pedidos.detalle', $cabecera->PEDIDO) }}" class="text-blue-600 hover:underline font-mono font-semibold">{{ $cabecera->PEDIDO }}</a>
+          <a href="{{ route('pedidos.detalle', $cabecera->PEDIDO) }}" class="text-marca-700 hover:underline font-mono font-semibold">{{ $cabecera->PEDIDO }}</a>
         </p>
       @endif
       @if(!empty($cabecera->TIQUET))
         <p class="text-xs text-slate-400 mt-1">Albarán destino:
-          <a href="{{ route('albaranes.detalle', $cabecera->TIQUET) }}" class="text-blue-600 hover:underline font-mono font-semibold">{{ $cabecera->TIQUET }}</a>
+          <a href="{{ route('albaranes.detalle', $cabecera->TIQUET) }}" class="text-marca-700 hover:underline font-mono font-semibold">{{ $cabecera->TIQUET }}</a>
         </p>
       @endif
       @if($cabecera->CLIENTE ?? false)
         <div class="mt-3 pt-3 border-t border-slate-100">
-          <a href="{{ route('clientes.detalle', $cabecera->CLI_CODIGO ?? $cabecera->CLIENTE) }}" class="text-xs text-blue-600 hover:underline">Ver ficha del cliente →</a>
+          <a href="{{ route('clientes.detalle', $cabecera->CLI_CODIGO ?? $cabecera->CLIENTE) }}" class="text-xs text-marca-700 hover:underline">Ver ficha del cliente →</a>
         </div>
       @endif
     </div>

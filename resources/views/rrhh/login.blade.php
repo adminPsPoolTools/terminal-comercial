@@ -9,12 +9,12 @@
     <div class="crm-card overflow-hidden">
 
       {{-- Header --}}
-      <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-8 text-center">
+      <div class="bg-gradient-to-r from-marca-700 to-marca-800 px-6 py-8 text-center">
         <img src="{{ asset('logo_gesplanet_recursos_humanos.png') }}" alt="RRHH"
              class="h-14 mx-auto object-contain mb-3"
              onerror="this.style.display='none'">
         <h2 class="font-head font-bold text-lg text-white">Recursos Humanos</h2>
-        <p class="text-blue-200 text-sm mt-1">Acceso restringido</p>
+        <p class="text-marca-200 text-sm mt-1">Acceso restringido</p>
       </div>
 
       {{-- Form --}}

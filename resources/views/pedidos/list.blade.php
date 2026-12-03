@@ -33,14 +33,14 @@
           @if(!is_null($row->CODIGO ?? null))
           <tr>
             <td class="font-mono text-xs font-semibold">
-              <a href="{{ route('pedidos.detalle', $row->CODIGO) }}" class="text-blue-600 hover:underline">
+              <a href="{{ route('pedidos.detalle', $row->CODIGO) }}" class="text-marca-700 hover:underline">
                 {{ $row->CODIGO }}
               </a>
             </td>
             <td class="text-xs">{{ $row->FECHA ?? '—' }}</td>
             @if(!$hideCliente)
             <td class="text-xs">
-              <a href="{{ route('clientes.detalle', $row->CLIENTE ?? 0) }}" class="text-blue-600 hover:underline">
+              <a href="{{ route('clientes.detalle', $row->CLIENTE ?? 0) }}" class="text-marca-700 hover:underline">
                 {{ $row->DESCRIPCION_CLIENTE ?? $row->CLIENTE ?? '—' }}
               </a>
             </td>

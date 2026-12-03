@@ -34,7 +34,7 @@
         <div class="dl-row"><dt>{{ $l }}</dt>
           <dd>
             @if($l === 'Presupuesto' && !empty($v))
-              <a href="{{ route('presupuestos.detalle', $v) }}" class="text-blue-600 hover:underline font-mono font-semibold">{{ $v }}</a>
+              <a href="{{ route('presupuestos.detalle', $v) }}" class="text-marca-700 hover:underline font-mono font-semibold">{{ $v }}</a>
             @else
               {{ $v }}
             @endif

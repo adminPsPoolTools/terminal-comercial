@@ -6,20 +6,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Acceso · CRM Ps-pool</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <meta name="theme-color" content="#042c5a">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/marca/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('img/marca/apple-touch-icon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) }}">
+  <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}?v={{ @filemtime(public_path('css/tailwind.css')) }}">
 </head>
 
-<body class="h-full bg-gradient-to-br from-slate-900 via-[#0d1b2a] to-slate-800 flex items-center justify-center p-4">
+<body class="min-h-full bg-gradient-to-br from-marca-950 via-marca-900 to-marca-700 flex items-center justify-center p-4">
 
   <div class="w-full max-w-sm">
 
     {{-- Logo --}}
     <div class="text-center mb-8">
-      <img src="{{ asset('logo_Gesplanet.jpg') }}" alt="Gesplanet"
-        class="h-12 mx-auto object-contain brightness-0 invert mb-4" onerror="this.style.display='none'">
-      <h1 class="font-head font-bold text-2xl text-white">CRM Comercial</h1>
-      <p class="text-slate-400 text-sm mt-1">Ps-pool</p>
+      <x-logo variante="blanco" class="h-14 w-auto mx-auto mb-4" />
+      <h1 class="font-head font-bold text-2xl text-white">Terminal comercial</h1>
     </div>
 
     {{-- Card --}}
@@ -28,7 +32,7 @@
       {{-- Tabs --}}
       <div class="flex border-b border-slate-100">
         <button id="tab-comercial" onclick="switchTab('comercial')"
-          class="flex-1 py-3 text-sm font-semibold text-blue-600 border-b-2 border-blue-600 transition-colors">
+          class="flex-1 py-3 text-sm font-semibold text-marca-700 border-b-2 border-marca-700 transition-colors">
           Comercial
         </button>
         <button id="tab-rrhh" onclick="switchTab('rrhh')"
@@ -99,12 +103,12 @@
   var isC = tab === 'comercial';
   document.getElementById('form-comercial').classList.toggle('hidden', !isC);
   document.getElementById('form-rrhh').classList.toggle('hidden', isC);
-  document.getElementById('tab-comercial').classList.toggle('text-blue-600', isC);
-  document.getElementById('tab-comercial').classList.toggle('border-blue-600', isC);
+  document.getElementById('tab-comercial').classList.toggle('text-marca-700', isC);
+  document.getElementById('tab-comercial').classList.toggle('border-marca-700', isC);
   document.getElementById('tab-comercial').classList.toggle('text-slate-400', !isC);
   document.getElementById('tab-comercial').classList.toggle('border-transparent', !isC);
-  document.getElementById('tab-rrhh').classList.toggle('text-blue-600', !isC);
-  document.getElementById('tab-rrhh').classList.toggle('border-blue-600', !isC);
+  document.getElementById('tab-rrhh').classList.toggle('text-marca-700', !isC);
+  document.getElementById('tab-rrhh').classList.toggle('border-marca-700', !isC);
   document.getElementById('tab-rrhh').classList.toggle('text-slate-400', isC);
   document.getElementById('tab-rrhh').classList.toggle('border-transparent', isC);
   setTimeout(function() {

@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "name": "terminal-comercial",
+  "description": "CRM Comercial Ps-pool: compilación de Tailwind",
+  "scripts": {
+    "css": "tailwindcss -c tailwind.config.js -i resources/css/tailwind.css -o public/css/tailwind.css --minify",
+    "css:watch": "tailwindcss -c tailwind.config.js -i resources/css/tailwind.css -o public/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

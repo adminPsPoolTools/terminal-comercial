@@ -79,7 +79,7 @@
           <tr>
             <td class="font-mono text-xs">
               @if($txt($c->CODIGO ?? '') !== '')
-                <a href="{{ route('clientes.detalle', $txt($c->CODIGO)) }}" class="text-blue-600 hover:underline">{{ $txt($c->CODIGO) }}</a>
+                <a href="{{ route('clientes.detalle', $txt($c->CODIGO)) }}" class="text-marca-700 hover:underline">{{ $txt($c->CODIGO) }}</a>
               @else — @endif
             </td>
             <td class="text-sm">{{ $txt($c->NOMBRE ?? '') ?: '—' }}</td>
@@ -124,7 +124,7 @@
       <tbody>
         @foreach($agendas as $a)
         <tr>
-          <td class="font-mono text-xs"><a href="{{ route('agenda.detalle', $a->CODIGO) }}" class="text-blue-600 hover:underline">{{ $a->CODIGO }}</a></td>
+          <td class="font-mono text-xs"><a href="{{ route('agenda.detalle', $a->CODIGO) }}" class="text-marca-700 hover:underline">{{ $a->CODIGO }}</a></td>
           <td class="text-xs whitespace-nowrap">{{ $fecha($a->FECHA ?? null) }} {{ $hora($a->HORA ?? null) }}</td>
           <td class="text-sm"><a href="{{ route('agenda.detalle', $a->CODIGO) }}" class="hover:underline">{{ $txt($a->TITULO ?? '') ?: '—' }}</a></td>
           <td class="text-xs text-slate-500">{{ $txt($a->USUARIO ?? '') ?: '—' }}</td>
@@ -148,7 +148,7 @@
         <tbody>
           @foreach($presupuestos as $p)
           <tr>
-            <td class="font-mono text-xs"><a href="{{ route('presupuestos.detalle', $p->CODIGO) }}" class="text-blue-600 hover:underline">{{ $p->CODIGO }}</a></td>
+            <td class="font-mono text-xs"><a href="{{ route('presupuestos.detalle', $p->CODIGO) }}" class="text-marca-700 hover:underline">{{ $p->CODIGO }}</a></td>
             <td class="text-xs">{{ $fecha($p->FECHA ?? null) }}</td>
             <td class="text-sm">{{ $txt($p->TITULO ?? '') ?: '—' }}</td>
           </tr>
@@ -168,7 +168,7 @@
         <tbody>
           @foreach($pedidos as $p)
           <tr>
-            <td class="font-mono text-xs"><a href="{{ route('pedidos.detalle', $p->CODIGO) }}" class="text-blue-600 hover:underline">{{ $p->CODIGO }}</a></td>
+            <td class="font-mono text-xs"><a href="{{ route('pedidos.detalle', $p->CODIGO) }}" class="text-marca-700 hover:underline">{{ $p->CODIGO }}</a></td>
             <td class="text-xs">{{ $fecha($p->FECHA ?? null) }}</td>
             <td class="text-sm">{{ $txt($p->TITULO ?? '') ?: '—' }}</td>
             <td class="td-right font-mono text-xs">{{ number_format((float) ($p->TOTAL ?? 0), 2, ',', '.') }} €</td>
@@ -189,7 +189,7 @@
         <tbody>
           @foreach($visitas as $v)
           <tr>
-            <td class="font-mono text-xs"><a href="{{ route('visitas.detalle', $v->CODIGO) }}" class="text-blue-600 hover:underline">{{ $v->CODIGO }}</a></td>
+            <td class="font-mono text-xs"><a href="{{ route('visitas.detalle', $v->CODIGO) }}" class="text-marca-700 hover:underline">{{ $v->CODIGO }}</a></td>
             <td class="text-xs whitespace-nowrap">{{ $fecha($v->FECHA ?? null) }} {{ $hora($v->HORA ?? null) }}</td>
             <td class="text-xs">{{ \Illuminate\Support\Str::limit($txt($v->COMENTARIO ?? ''), 80) ?: '—' }}</td>
           </tr>
