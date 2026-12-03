@@ -21,6 +21,13 @@ class ClientesController extends Controller
 
     public function detalle(string $codigo)
     {
+        // Algunas consultas de la API devuelven el código como número con decimales
+        // ("11626.000000"): se redirige a la URL limpia (/clientes/11626).
+        $limpio = self::codigoCliente($codigo);
+        if ($limpio !== $codigo && $limpio !== '') {
+            return redirect()->route('clientes.detalle', $limpio, 301);
+        }
+
         $comercial = session('comercial_id');
         $cliente   = $this->api->obtenerCliente($codigo);
 
@@ -288,5 +295,11 @@ class ClientesController extends Controller
     {
         $horarios = $this->api->obtenerHorariosCliente($codigo);
         return view('clientes.tabs.horarios', compact('horarios'));
+    }
+
+    /** Código de cliente sin espacios ni decimales a cero ("11626.000000" → "11626"). */
+    public static function codigoCliente($codigo): string
+    {
+        return preg_replace('/[.,]0+$/', '', trim((string) $codigo));
     }
 }

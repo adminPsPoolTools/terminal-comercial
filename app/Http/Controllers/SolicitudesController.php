@@ -97,6 +97,9 @@ class SolicitudesController extends Controller
     public function detalle(string $codigo)
     {
         $solicitud = $this->api->obtenerDetalleSolicitud($codigo);
+        if ($solicitud && isset($solicitud->CLIENTE)) {
+            $solicitud->CLIENTE = ClientesController::codigoCliente($solicitud->CLIENTE);   // viene como "11626.000000"
+        }
         $editable  = $solicitud && ! $this->tienePresupuesto($solicitud);
         $archivos  = $solicitud
             ? $this->api->archivosDe(self::CARPETA . "/{$codigo}", (array) ($solicitud->imagenes ?? []))
