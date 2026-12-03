@@ -6,8 +6,8 @@
   {{-- Date range global --}}
   <div class="crm-card p-4">
     <div class="flex flex-wrap gap-3 items-end">
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-desde" type="text" class="form-input" value="{{ date('01/m/Y', strtotime('first day of this month')) }}" style="min-width:120px"></div>
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha hasta</label><input id="inp-hasta" type="text" class="form-input" value="{{ date('t/m/Y') }}" style="min-width:120px"></div>
+      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-desde" type="date" class="form-input" value="{{ date('Y-m-01') }}" style="min-width:140px"></div>
+      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha hasta</label><input id="inp-hasta" type="date" class="form-input" value="{{ date('Y-m-t') }}" style="min-width:140px"></div>
     </div>
   </div>
 

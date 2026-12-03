@@ -4,7 +4,7 @@
 <div class="space-y-4">
   <div class="crm-card p-4">
     <div class="flex flex-wrap gap-3 items-end">
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="text" class="form-input" value="{{ date('01/01/Y') }}" style="min-width:120px"></div>
+      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="date" class="form-input" value="{{ date('Y-01-01') }}" style="min-width:140px"></div>
       <div class="filter-group w-full sm:flex-1" style="min-width:160px"><label class="form-label">Título</label><input id="inp-titulo" type="text" class="form-input" placeholder="Buscar..."></div>
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Estado</label>
         <select id="sel-estado" class="form-select" style="min-width:140px">

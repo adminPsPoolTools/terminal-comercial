@@ -10,8 +10,8 @@
 
       <div class="filter-group w-full sm:w-auto">
         <label class="form-label">Fecha desde</label>
-        <input id="inp-fecha" type="text" class="form-input" style="min-width:120px"
-               value="{{ date('01/01/Y') }}" placeholder="dd/mm/aaaa">
+        <input id="inp-fecha" type="date" class="form-input" style="min-width:140px"
+               value="{{ date('Y-01-01') }}">
       </div>
 
       <div class="filter-group w-full sm:flex-1" style="min-width:160px">
