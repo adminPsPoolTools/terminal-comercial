@@ -115,6 +115,9 @@ return [
     */
     'url_disponibilidad' => env('CRM_URL_DISPONIBILIDAD', 'https://comercial.ps-pool.com/obtener_disponibilidad_articulo.php'),
 
+    // Fotos de artículos: {url}{codigo}/{codigo}.jpg (el terminal genera y guarda la miniatura)
+    'url_fotos_articulos' => env('CRM_URL_FOTOS_ARTICULOS', 'https://comercial.ps-pool.com/carpeta/imagenes/articulos/'),
+
     /*
     |--------------------------------------------------------------------------
     | Comerciales con acceso a TODOS los usuarios en agenda/listados

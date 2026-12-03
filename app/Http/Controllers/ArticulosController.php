@@ -36,7 +36,7 @@ class ArticulosController extends Controller
     }
 
     /**
-     * Precio y foto de un artículo (JSON). La búsqueda de la API solo trae código y descripción,
+     * Precio de un artículo (JSON). La búsqueda de la API solo trae código y descripción,
      * así que cada fila lo pide aparte al verse en pantalla. Se cachea 1 hora porque
      * obtenerDetalleArticulo es pesado en la API.
      */
@@ -52,34 +52,98 @@ class ArticulosController extends Controller
             'ok'   => true,
             'pvp'  => $r['pvp'],
             'precio' => $r['pvp'] !== null ? number_format($r['pvp'], 2, ',', '.') . ' €' : null,
-            'foto' => $r['foto'] ? route('articulos.foto', ['codigo' => $codigo]) : null,
         ])->header('Cache-Control', 'private, max-age=600');
     }
 
     /** Miniatura de la foto del artículo (se genera una vez y se guarda). */
+    /**
+     * Miniatura de la foto del artículo. Las fotos están en
+     * {crm.url_fotos_articulos}{codigo}/{codigo}.jpg; se descarga una vez, se reduce a MINIATURA px
+     * y se guarda 7 días. Los artículos sin foto se recuerdan 1 día para no volver a preguntar.
+     */
     public function foto(Request $request)
     {
         $codigo = $this->codigo($request);
-        $r = $this->resumenArticulo($codigo);
-        abort_unless($r && $r['foto'], 404);
-
         $disco = Storage::disk('local');
-        $mini = 'archivos-cache/articulos/' . md5($r['foto']) . '-' . self::MINIATURA . '.jpg';
+        $base = 'archivos-cache/articulos/' . md5($codigo);
+        $mini = "{$base}-" . self::MINIATURA . '.jpg';
+        $sinFoto = "{$base}.sin-foto";
+        $reciente = fn (string $p, int $dias) => $disco->exists($p) && $disco->lastModified($p) > time() - $dias * 86400;
 
-        if (! $disco->exists($mini)) {
-            $datos = $this->api->obtenerArchivo('articulos', $r['foto']);
-            if ($datos === null) {                       // la copia de la API ha caducado: volver a traerla
-                $this->api->obtenerArchivos('articulos');
-                $datos = $this->api->obtenerArchivo('articulos', $r['foto']);
+        if (! $reciente($mini, 7)) {
+            abort_if($reciente($sinFoto, 1), 404);
+
+            $datos = $this->descargarFoto($codigo);
+            if ($datos === false) {                      // no tiene foto
+                $disco->put($sinFoto, '');
+                $disco->delete($mini);
+                abort(404);
             }
-            abort_if($datos === null, 404);
-            $disco->put($mini, $this->miniatura($datos) ?? $datos);
+            if ($datos === null) {                       // el servidor de fotos no responde
+                abort_unless($disco->exists($mini), 404); // se sirve la miniatura antigua si la hay
+            } else {
+                $disco->put($mini, $this->miniatura($datos) ?? $datos);
+                $disco->delete($sinFoto);
+            }
         }
 
         return response()->file($disco->path($mini), [
             'Content-Type'  => 'image/jpeg',
-            'Cache-Control' => 'private, max-age=604800',
+            'Cache-Control' => 'private, max-age=86400',
         ]);
+    }
+
+    /**
+     * Foto original: {codigo}/{codigo}.jpg y, si no existe, la primera imagen del listado de la
+     * carpeta {codigo}/ (por si está en .png, .JPG…). false = sin foto; null = error del servidor.
+     */
+    private function descargarFoto(string $codigo): string|false|null
+    {
+        $carpeta = rtrim((string) config('crm.url_fotos_articulos'), '/') . '/' . rawurlencode($codigo) . '/';
+
+        [$status, $datos] = $this->descargar($carpeta . rawurlencode($codigo) . '.jpg');
+        if ($status === 200 && $this->esImagen($datos)) {
+            return $datos;
+        }
+        if ($status !== 404) {
+            return null;
+        }
+
+        [$status, $html] = $this->descargar($carpeta);
+        if ($status === 404) {
+            return false;
+        }
+        if ($status !== 200) {
+            return null;
+        }
+        if (! preg_match('/href="([^"?\/]+\.(?:jpe?g|png|gif|webp))"/i', $html, $m)) {
+            return false;
+        }
+        [$status, $datos] = $this->descargar($carpeta . $m[1]);   // el href ya viene codificado
+
+        return $status === 200 && $this->esImagen($datos) ? $datos : ($status === 404 ? false : null);
+    }
+
+    /** GET sencillo: [estado HTTP (0 = sin conexión), cuerpo]. */
+    private function descargar(string $url): array
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_USERAGENT      => (string) config('crm.api_user_agent', 'CRM Comercial Ps-pool'),
+        ]);
+        $cuerpo = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+        return [$cuerpo === false ? 0 : $status, is_string($cuerpo) ? $cuerpo : ''];
+    }
+
+    private function esImagen(string $datos): bool
+    {
+        return $datos !== '' && @getimagesizefromstring($datos) !== false;
     }
 
     /**
@@ -172,7 +236,7 @@ class ArticulosController extends Controller
         return ['disponibilidad' => $limpiar($disp[1]), 'proxima' => $limpiar($prox[1] ?? '')];
     }
 
-    /** ['pvp' => ?float, 'foto' => ?nombre de archivo] cacheado 1 hora; null si la API no responde. */
+    /** ['pvp' => ?float] cacheado 1 hora; null si la API no responde. */
     private function resumenArticulo(string $codigo): ?array
     {
         $clave = 'articulo-resumen-' . md5($codigo);
@@ -185,14 +249,7 @@ class ArticulosController extends Controller
             return null;   // no se cachea: puede ser un fallo puntual de la API
         }
 
-        $foto = collect((array) ($d->imagenes ?? []))
-            ->map(fn ($u) => basename(rawurldecode(parse_url((string) $u, PHP_URL_PATH) ?: (string) $u)))
-            ->first(fn ($f) => preg_match('/\.(jpe?g|png|gif|webp|bmp)$/i', $f));
-
-        $r = [
-            'pvp'  => isset($d->PVP) && is_numeric($d->PVP) ? round((float) $d->PVP, 2) : null,
-            'foto' => $foto ?: null,
-        ];
+        $r = ['pvp' => isset($d->PVP) && is_numeric($d->PVP) ? round((float) $d->PVP, 2) : null];
         Cache::put($clave, $r, now()->addHour());
 
         return $r;

@@ -30,21 +30,23 @@ $('#inp-busq').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDe
 /* Precio, foto y disponibilidad por fila */
 var Articulos = (function () {
   var URL_RESUMEN = @json(route('articulos.resumen', ['codigo' => '__C__'])),
+      URL_FOTO    = @json(route('articulos.foto', ['codigo' => '__C__'])),
       URL_DISP    = @json(route('articulos.disponibilidad', ['codigo' => '__C__'])),
       cache = {}, cola = [], activas = 0, MAX = 3, observador = null;
   var url = function (plantilla, codigo) { return plantilla.replace('__C__', encodeURIComponent(codigo)); };
   var esc = function (s) { return $('<div>').text(s == null ? '' : s).html(); };
 
+  // Miniatura: se pide directamente (no depende del precio). Si no hay foto, queda el icono gris.
+  function foto(fila) {
+    var img = new Image(), $f = $(fila);
+    img.alt = ''; img.decoding = 'async'; img.className = 'max-h-full max-w-full object-contain';
+    img.onload = function () { $f.find('[data-foto]').removeClass('text-slate-300').addClass('bg-white p-0.5').empty().append(img); };
+    img.src = url(URL_FOTO, fila.getAttribute('data-articulo'));
+  }
+
   function pintarResumen(codigo, r) {
     $('[data-articulo]').filter(function () { return this.getAttribute('data-articulo') === codigo; }).each(function () {
-      var $f = $(this);
-      $f.find('[data-precio]').html(r && r.precio ? esc(r.precio) : '<span class="text-xs font-normal text-slate-400">Sin precio</span>');
-      if (r && r.foto) {
-        var img = new Image();
-        img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.className = 'max-h-full max-w-full object-contain';
-        img.onload = function () { $f.find('[data-foto]').removeClass('text-slate-300').addClass('bg-white p-0.5').empty().append(img); };
-        img.src = r.foto;
-      }
+      $(this).find('[data-precio]').html(r && r.precio ? esc(r.precio) : '<span class="text-xs font-normal text-slate-400">Sin precio</span>');
     });
   }
   function siguiente() {
@@ -89,12 +91,12 @@ var Articulos = (function () {
     if ('IntersectionObserver' in window) {
       observador = new IntersectionObserver(function (entradas) {
         entradas.forEach(function (e) {
-          if (e.isIntersecting) { observador.unobserve(e.target); pedir(e.target.getAttribute('data-articulo')); }
+          if (e.isIntersecting) { observador.unobserve(e.target); foto(e.target); pedir(e.target.getAttribute('data-articulo')); }
         });
       }, { rootMargin: '200px' });
       filas.forEach(function (f) { observador.observe(f); });
     } else {
-      filas.forEach(function (f) { if (f.offsetParent) pedir(f.getAttribute('data-articulo')); });
+      filas.forEach(function (f) { if (f.offsetParent) { foto(f); pedir(f.getAttribute('data-articulo')); } });
     }
     var espera;
     $('#div-articulos').off('.disp')
