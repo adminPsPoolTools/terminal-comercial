@@ -107,6 +107,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Disponibilidad de artículos
+    |--------------------------------------------------------------------------
+    | Endpoint del sistema antiguo (?articulo=&unidades=) con el texto de Gesplanet
+    | ("Disponible", "Disponible el aaaa-mm-dd", "Consulte disponibilidad"). Si no
+    | responde, se usa la API (obtenerDisponibilidadArticulo). Vacío = solo la API.
+    */
+    'url_disponibilidad' => env('CRM_URL_DISPONIBILIDAD', 'https://comercial.ps-pool.com/obtener_disponibilidad_articulo.php'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Comerciales con acceso a TODOS los usuarios en agenda/listados
     |--------------------------------------------------------------------------
     */

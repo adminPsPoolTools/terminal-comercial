@@ -83,8 +83,8 @@ class ArticulosController extends Controller
     }
 
     /**
-     * Disponibilidad de N unidades (JSON), ya interpretada para la pantalla:
-     * estado = disponible | parcial | sin_stock | sin_control.
+     * Disponibilidad de N unidades (JSON) con el texto de Gesplanet:
+     * estado = disponible ("Disponible") | fecha ("Disponible el dd/mm/aaaa") | consultar.
      */
     public function disponibilidad(Request $request)
     {
@@ -94,52 +94,82 @@ class ArticulosController extends Controller
             return response()->json(['ok' => false, 'mensaje' => 'Indica una cantidad válida.'], 422);
         }
 
-        $d = $this->api->obtenerDisponibilidadArticulo($codigo, $unidades);
+        $unidades = floor($unidades) == $unidades ? (int) $unidades : $unidades;
+
+        // 1º el endpoint de siempre (obtener_disponibilidad_articulo.php); si no responde, la API
+        // (mismo procedimiento DISPONIBILIDAD_ARTICULO de Gesplanet, campo DISPONIBILIDAD).
+        $origen = 'web';
+        $d = $this->disponibilidadWeb($codigo, $unidades);
+        if ($d === null) {
+            $origen = 'api';
+            $api = $this->api->obtenerDisponibilidadArticulo($codigo, $unidades);
+            $d = $api ? [
+                'disponibilidad' => trim((string) ($api->DISPONIBILIDAD ?? '')),
+                'proxima'        => trim((string) ($api->FECHA_PROXIMA_DISPONIBILIDAD ?? '')),
+            ] : null;
+        }
         if ($d === null) {
             return response()->json(['ok' => false, 'mensaje' => 'No se pudo consultar la disponibilidad.'], 502);
         }
 
-        $stock = isset($d->STOCK_DISPONIBLE) && is_numeric($d->STOCK_DISPONIBLE) ? (float) $d->STOCK_DISPONIBLE : null;
-        $fechaProxima = $this->fecha($d->FECHA_PROXIMA_DISPONIBILIDAD ?? null);
-        $dias = isset($d->MINIMO_DIAS_DISPONIBILIDAD) && is_numeric($d->MINIMO_DIAS_DISPONIBILIDAD) ? (int) $d->MINIMO_DIAS_DISPONIBILIDAD : null;
-        $n = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', '.'), '0'), ',');
-
-        if (strtoupper(trim((string) ($d->NO_CONTROLAR_STOCK ?? ''))) === 'S') {
-            [$estado, $texto] = ['sin_control', 'Disponible (no lleva control de stock)'];
-        } elseif ($stock !== null && $stock >= $unidades) {
-            [$estado, $texto] = ['disponible', 'Disponible · ' . $n($stock) . ' en stock'];
-        } elseif ($stock !== null && $stock > 0) {
-            [$estado, $texto] = ['parcial', 'Solo ' . $n($stock) . ' disponibles de ' . $n($unidades)];
+        // Textos de Gesplanet: "Disponible", "Disponible el 2026-12-17", "Consulte disponibilidad" o vacío
+        $texto = $d['disponibilidad'];
+        if (preg_match('/^disponible$/i', $texto)) {
+            $estado = 'disponible';
+        } elseif (preg_match('/^disponible el (\d{4}-\d{2}-\d{2})/i', $texto, $m)) {
+            $estado = 'fecha';
+            $texto  = 'Disponible el ' . $this->fecha($m[1]);
         } else {
-            [$estado, $texto] = ['sin_stock', 'Sin stock disponible'];
+            $estado = 'consultar';
+            $texto  = $texto !== '' ? $texto : 'Consulte disponibilidad';
         }
 
-        $extra = [];
-        if (in_array($estado, ['parcial', 'sin_stock'], true)) {
-            if ($fechaProxima) {
-                $extra[] = 'Próxima disponibilidad: ' . $fechaProxima;
-            }
-            if ($dias !== null && $dias > 0) {
-                $extra[] = "Plazo mínimo: {$dias} " . ($dias === 1 ? 'día' : 'días');
-            }
-        }
+        $proxima = $this->fecha($d['proxima']);
+        $extra = $proxima && ! str_contains($texto, $proxima) ? 'Próxima disponibilidad: ' . $proxima : '';
 
         return response()->json([
-            'ok'       => true,
-            'estado'   => $estado,
-            'texto'    => $texto,
-            'extra'    => implode(' · ', $extra),
-            'unidades' => $unidades,
-            'stock'    => $stock,
-            // Valores tal cual de Gesplanet, para comprobar la interpretación
-            'gesplanet' => [
-                'DISPONIBILIDAD' => $d->DISPONIBILIDAD ?? null,
-                'STOCK_DISPONIBLE' => $d->STOCK_DISPONIBLE ?? null,
-                'FECHA_PROXIMA_DISPONIBILIDAD' => $d->FECHA_PROXIMA_DISPONIBILIDAD ?? null,
-                'MINIMO_DIAS_DISPONIBILIDAD' => $d->MINIMO_DIAS_DISPONIBILIDAD ?? null,
-                'NO_CONTROLAR_STOCK' => $d->NO_CONTROLAR_STOCK ?? null,
-            ],
+            'ok'        => true,
+            'estado'    => $estado,
+            'texto'     => $texto,
+            'extra'     => $extra,
+            'unidades'  => $unidades,
+            'gesplanet' => $d + ['origen' => $origen],   // valores tal cual, para comprobar
         ]);
+    }
+
+    /**
+     * Disponibilidad desde el endpoint del sistema antiguo (config crm.url_disponibilidad).
+     * Devuelve HTML con: $("#div_articulos_datos").data("disponibilidad",'…') y
+     * .data("proxima_disponibilidad",'…'). null si no responde o no trae esos datos.
+     */
+    private function disponibilidadWeb(string $codigo, int|float $unidades): ?array
+    {
+        $base = (string) config('crm.url_disponibilidad');
+        if ($base === '' || ! function_exists('curl_init')) {
+            return null;
+        }
+
+        $ch = curl_init($base . (str_contains($base, '?') ? '&' : '?') . http_build_query(['articulo' => $codigo, 'unidades' => $unidades]));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 12,
+            CURLOPT_USERAGENT      => (string) config('crm.api_user_agent', 'CRM Comercial Ps-pool'),
+        ]);
+        $html = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if (! is_string($html) || $status !== 200
+            || ! preg_match('/data\(\s*"disponibilidad"\s*,\s*\'([^\']*)\'/', $html, $disp)) {
+            return null;
+        }
+        preg_match('/data\(\s*"proxima_disponibilidad"\s*,\s*\'([^\']*)\'/', $html, $prox);
+
+        $limpiar = fn (string $s) => trim(html_entity_decode(mb_check_encoding($s, 'UTF-8') ? $s : mb_convert_encoding($s, 'UTF-8', 'Windows-1252'), ENT_QUOTES, 'UTF-8'));
+
+        return ['disponibilidad' => $limpiar($disp[1]), 'proxima' => $limpiar($prox[1] ?? '')];
     }
 
     /** ['pvp' => ?float, 'foto' => ?nombre de archivo] cacheado 1 hora; null si la API no responde. */

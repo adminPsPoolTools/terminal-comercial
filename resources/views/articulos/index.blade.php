@@ -62,8 +62,8 @@ var Articulos = (function () {
     cache[codigo] = 'pendiente'; cola.push(codigo); siguiente();
   }
 
-  var COLORES = { disponible: 'text-green-700', sin_control: 'text-green-700', parcial: 'text-amber-700', sin_stock: 'text-red-700' };
-  var ICONOS  = { disponible: '●', sin_control: '●', parcial: '◐', sin_stock: '○' };
+  var COLORES = { disponible: 'text-green-700', fecha: 'text-amber-700', consultar: 'text-slate-600' };
+  var ICONOS  = { disponible: '●', fecha: '◐', consultar: '○' };
   function disponibilidad(input) {
     var $f = $(input).closest('[data-articulo]'), $d = $f.find('[data-disp]'), codigo = $f.attr('data-articulo');
     var n = parseFloat(String(input.value).replace(',', '.'));
