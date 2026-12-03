@@ -30,5 +30,8 @@ tablas, formularios o CSS debe funcionar a 360/375 px, 820 px y 1440 px.
 
 - Los nombres de parámetros y campos tienen que coincidir con lo que lee/devuelve cada
   endpoint de la API (`ApiGesplanet_TC`, rutas en `pspool_api.php`); no los supongas.
+- Archivos subidos (tickets de gastos…): la API devuelve URLs `…/storage/…` que no se ven desde
+  fuera. Muéstralos siempre con `ApiService::urlArchivo()`, que usa `crm.url_archivos`
+  (`https://comercial.ps-pool.com/mantenimientos/carpeta/imagenes/` + `gastos/{código}/archivo`).
 - Fechas hacia la API siempre con `fechaApi()` (formato `aaaa-mm-dd`), ver
   `app/Http/Controllers/Controller.php`.

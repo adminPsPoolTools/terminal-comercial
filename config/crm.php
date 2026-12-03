@@ -107,6 +107,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | URL pública de los archivos subidos (tickets de gastos, etc.)
+    |--------------------------------------------------------------------------
+    | La API guarda los archivos en la carpeta compartida con la misma ruta con la que
+    | se suben (p. ej. "gastos/93266/ticket.jpg") y desde aquí se sirven por web:
+    | https://comercial.ps-pool.com/mantenimientos/carpeta/imagenes/gastos/93266/ticket.jpg
+    | Las URLs que devuelve la API (…/storage/…) no son accesibles desde fuera.
+    */
+    'url_archivos' => env('CRM_URL_ARCHIVOS', 'https://comercial.ps-pool.com/mantenimientos/carpeta/imagenes/'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Comerciales con acceso a TODOS los usuarios en agenda/listados
     |--------------------------------------------------------------------------
     */

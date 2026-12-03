@@ -206,10 +206,42 @@ class ApiService
         return $this->getArray('buscarGastos', $filtros);
     }
 
-    /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs de la API). */
+    /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs públicas). */
     public function obtenerGasto(string $codigo): ?object
     {
-        return $this->getItem('obtenerDetalleGasto', ['gasto' => $codigo]);
+        $gasto = $this->getItem('obtenerDetalleGasto', ['gasto' => $codigo]);
+
+        if ($gasto) {
+            $gasto->imagenes = array_values(array_map(
+                fn ($img) => $this->urlArchivo((string) $img, "gastos/{$codigo}"),
+                array_filter((array) ($gasto->imagenes ?? []))
+            ));
+        }
+
+        return $gasto;
+    }
+
+    /**
+     * URL pública (config crm.url_archivos) de un archivo subido con subirArchivo().
+     * Acepta la URL que devuelve la API (http://…/storage/gastos/93266/x.jpg), una ruta
+     * relativa (gastos/93266/x.jpg) o solo el nombre del archivo junto con su carpeta.
+     */
+    public function urlArchivo(string $archivo, ?string $carpeta = null): string
+    {
+        $ruta = parse_url($archivo, PHP_URL_PATH) ?: $archivo;
+        $ruta = rawurldecode($ruta);
+
+        if (($p = strpos($ruta, '/storage/')) !== false) {
+            $ruta = substr($ruta, $p + strlen('/storage/'));
+        } elseif ($carpeta !== null && ($p = strpos($ruta, trim($carpeta, '/') . '/')) !== false) {
+            $ruta = substr($ruta, $p);
+        } elseif ($carpeta !== null) {
+            $ruta = trim($carpeta, '/') . '/' . basename($ruta);
+        }
+
+        $ruta = implode('/', array_map('rawurlencode', explode('/', ltrim($ruta, '/'))));
+
+        return rtrim((string) config('crm.url_archivos'), '/') . '/' . $ruta;
     }
 
     /**
