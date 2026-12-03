@@ -64,7 +64,7 @@
 
   {{-- Envío: agencia (Tipsa, Dachser…) y enlace de seguimiento (App\Support\Seguimiento) --}}
   @php
-    $seg = \App\Support\Seguimiento::de($cabecera);
+    $seg = $seguimiento ?? \App\Support\Seguimiento::de($cabecera, null, $codigo);
     [$agencia, $expedicion, $urlSeguimiento] = [$seg->agencia, $seg->expedicion, $seg->url];
     $bultos = (float) ($cabecera->NUMEROBULTOS ?? 0);
     $peso = (float) ($cabecera->PESOTOTAL ?? 0);
@@ -84,7 +84,7 @@
         @endif @endforeach
       </dl>
       @if($urlSeguimiento)
-        <a href="{{ $urlSeguimiento }}" target="_blank" rel="noopener noreferrer"
+        <a href="{{ $urlSeguimiento }}" @unless($seg->interno ?? false) target="_blank" rel="noopener noreferrer" @endunless
            class="btn btn-primary justify-center min-h-[44px] w-full sm:w-auto shrink-0">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
           Seguimiento{{ $agencia !== '' ? ' ' . $agencia : '' }}

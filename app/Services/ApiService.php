@@ -495,6 +495,24 @@ class ApiService
         return $this->getItem('obtenerInformacionAlbaran', ['proyecto' => config('crm.proyecto', 1), 'albaran' => $codigo]);
     }
 
+    /**
+     * CP de la dirección de entrega de un albarán (cabecera de obtenerInformacionAlbaran): la línea
+     * LINEADIRECCIONENVIO de DIRECCIONESCLIENTES o, si no tiene, el CP del cliente.
+     */
+    public function cpEntregaAlbaran(?object $albaran): string
+    {
+        $linea   = (int) ($albaran->LINEADIRECCIONENVIO ?? 0);
+        $cliente = trim((string) ($albaran->CODIGO_CLIENTE ?? ''));
+        if ($linea > 0 && $cliente !== '') {
+            $dir = $this->getItem('obtenerDireccionPorClienteYLinea', ['cliente' => $cliente, 'linea' => $linea]);
+            if (! empty($dir->CP)) {
+                return trim((string) $dir->CP);
+            }
+        }
+
+        return trim((string) ($albaran->CP_CLIENTE ?? ''));
+    }
+
     /** Códigos de albarán (TIQUET) servidos de un pedido (API obtenerLineasTiquetPorPedido). */
     public function obtenerAlbaranesDePedido(string $pedido): array
     {

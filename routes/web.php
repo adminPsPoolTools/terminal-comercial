@@ -101,6 +101,7 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/pedidos/{codigo}', [PedidosController::class, 'detalle'])->name('pedidos.detalle');
 
     // Albaranes
+    Route::get('/albaranes/{codigo}/seguimiento', [AlbaranesController::class, 'seguimiento'])->name('albaranes.seguimiento')->where('codigo', '[0-9]+');
     Route::get('/albaranes/{codigo}', [AlbaranesController::class, 'detalle'])->name('albaranes.detalle');
 
     // Visitas comerciales

@@ -119,14 +119,31 @@ return [
     'url_fotos_articulos' => env('CRM_URL_FOTOS_ARTICULOS', 'https://comercial.ps-pool.com/carpeta/imagenes/articulos/'),
 
     /*
-    | Enlace de seguimiento por agencia, solo para las agencias que NO lo tengan en Gesplanet
-    | (AGENCIAT.LINK_SEGUIMIENTO manda si existe). Clave = texto que aparece en el nombre de la
-    | agencia; el número de expedición se añade al final o sustituye a {expedicion}.
+    | Enlace de seguimiento por agencia (App\Support\Seguimiento), copiado de la web antigua
+    | (informe_albaran.php). Clave = texto que aparece en el nombre de la agencia.
+    | Marcadores: {albaran}, {cp} (CP de la dirección de entrega), {agencia_num} ("TIPSA (6141)" → 6141),
+    | {expedicion}. Valor null = agencia conocida sin enlace (se explica en pantalla).
+    | Si la agencia no está aquí, se usa AGENCIAT.LINK_SEGUIMIENTO + NEXPEDICION.
     */
-    'seguimiento_agencias' => array_filter([
-        'TIPSA'   => env('CRM_SEGUIMIENTO_TIPSA'),
-        'DACHSER' => env('CRM_SEGUIMIENTO_DACHSER'),
-    ]),
+    'seguimiento_agencias' => [
+        'TIPSA'   => env('CRM_SEGUIMIENTO_TIPSA', 'https://www.tip-sa.com/cliente/datos.php?id=003012{agencia_num} {albaran} {cp}'),
+        'TDN'     => env('CRM_SEGUIMIENTO_TDN', 'http://tracking.tdnonline.com/consulta_expediciones/tracking?REFERENCIA={albaran}&Aceptar=Aceptar'),
+        // Dachser (Azkar): página propia del terminal con su API (ver 'dachser' abajo)
+    ],
+    'seguimiento_sin_enlace' => [],
+
+    /*
+    | Dachser (antes Azkar): seguimiento con su API (App\Services\DachserService).
+    | Nº de seguimiento = código del albarán. Solo hay datos de envíos desde 'desde'.
+    | La clave va SOLO en .env (CRM_DACHSER_API_KEY), nunca aquí.
+    */
+    'dachser' => [
+        'api_url'        => env('CRM_DACHSER_API_URL', 'https://api-gateway.dachser.com/rest/v2/shipmenthistory?tracking-number='),
+        'api_key'        => env('CRM_DACHSER_API_KEY'),
+        'codigo_agencia' => env('CRM_DACHSER_CODIGO_AGENCIA', '5'),   // código de Dachser en Gesplanet (AGENCIAT)
+        'nombres'        => ['DACHSER', 'AZKAR'],
+        'desde'          => env('CRM_DACHSER_DESDE', '2026-01-01'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -30,7 +30,7 @@ class PedidosController extends Controller
                 'codigo'      => $tiquet,
                 'fecha'       => $alb->FECHA ?? null,
                 'importe'     => $alb->IMPORTECONIVA ?? $alb->BASEIMPONIBLE ?? null,
-                'seguimiento' => \App\Support\Seguimiento::de($alb),
+                'seguimiento' => \App\Support\Seguimiento::de($alb, fn () => $this->api->cpEntregaAlbaran($alb), $tiquet),
             ];
         }
 

@@ -80,7 +80,7 @@
           </p>
         </div>
         @if($s->url)
-          <a href="{{ $s->url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary justify-center min-h-[40px] w-full sm:w-auto shrink-0">
+          <a href="{{ $s->url }}" @unless($s->interno ?? false) target="_blank" rel="noopener noreferrer" @endunless class="btn btn-secondary justify-center min-h-[40px] w-full sm:w-auto shrink-0">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
             Seguimiento{{ $s->agencia ? ' ' . $s->agencia : '' }}
           </a>
