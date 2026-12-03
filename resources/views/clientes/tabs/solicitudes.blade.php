@@ -22,7 +22,6 @@
           <th class="srt">Código <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Fecha <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Hora <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Descripción <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Carácter <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Presupuesto <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Categoría <span class="sa text-slate-300">↕</span></th>
@@ -38,7 +37,6 @@
           </td>
           <td class="text-xs">{{ $row->FECHA ?? '—' }}</td>
           <td class="text-xs">{{ $row->HORA ?? '—' }}</td>
-          <td class="text-sm max-w-xs truncate">{{ $row->DESCRIPCION ?? '—' }}</td>
           <td class="text-xs text-slate-500">{{ $row->DESC_CARACTER ?? '—' }}</td>
           <td class="font-mono text-xs">
             @if(!empty($row->PRESUPUESTO))
