@@ -77,6 +77,11 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/gastos/{codigo}', [GastosController::class, 'detalle'])->name('gastos.detalle')->where('codigo', '[0-9]+');
     Route::post('/gastos/{codigo}', [GastosController::class, 'guardar'])->name('gastos.update')->where('codigo', '[0-9]+');
 
+    // Archivos subidos (originales en la carpeta compartida de Gesplanet, leídos vía API)
+    Route::get('/archivos/{modulo}/{codigo}/{archivo}', [\App\Http\Controllers\ArchivosController::class, 'ver'])
+        ->name('archivos.ver')
+        ->where(['modulo' => '[a-z]+', 'codigo' => '[0-9]+', 'archivo' => '[A-Za-z0-9._-]+']);
+
     // Pedidos (list before wildcard)
     Route::get('/pedidos',          [PedidosController::class, 'index'])->name('pedidos.index');
     Route::get('/pedidos/list',     [PedidosController::class, 'list'])->name('pedidos.list');

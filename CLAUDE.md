@@ -30,8 +30,12 @@ tablas, formularios o CSS debe funcionar a 360/375 px, 820 px y 1440 px.
 
 - Los nombres de parámetros y campos tienen que coincidir con lo que lee/devuelve cada
   endpoint de la API (`ApiGesplanet_TC`, rutas en `pspool_api.php`); no los supongas.
-- Archivos subidos (tickets de gastos…): la API devuelve URLs `…/storage/…` que no se ven desde
-  fuera. Muéstralos siempre con `ApiService::urlArchivo()`, que usa `crm.url_archivos`
-  (`https://comercial.ps-pool.com/mantenimientos/carpeta/imagenes/` + `gastos/{código}/archivo`).
+- Archivos (tickets de gastos, y más adelante solicitudes, expedientes…): el original vive en la
+  carpeta compartida de Gesplanet en `{módulo}/{código}/{archivo}`. Se suben con
+  `ApiService::subirArchivo("{módulo}/{código}", …)` y se muestran **siempre** por la ruta del
+  terminal `/archivos/{módulo}/{código}/{archivo}` (`ApiService::urlArchivo()`,
+  `ArchivosController`, que los lee de la API y los guarda en caché). No enlaces a las URLs
+  `…/storage/…` de la API ni a `mantenimientos/carpeta` de la web antigua. Para un módulo nuevo:
+  añádelo a `ArchivosController::MODULOS` y define quién puede verlo en `autorizar()`.
 - Fechas hacia la API siempre con `fechaApi()` (formato `aaaa-mm-dd`), ver
   `app/Http/Controllers/Controller.php`.

@@ -222,26 +222,37 @@ class ApiService
     }
 
     /**
-     * URL pública (config crm.url_archivos) de un archivo subido con subirArchivo().
-     * Acepta la URL que devuelve la API (http://…/storage/gastos/93266/x.jpg), una ruta
-     * relativa (gastos/93266/x.jpg) o solo el nombre del archivo junto con su carpeta.
+     * URL del terminal (/archivos/{modulo}/{codigo}/{archivo}) para mostrar un archivo subido con
+     * subirArchivo(). Acepta la URL que devuelve la API (http://…/storage/gastos/93266/x.jpg),
+     * una ruta relativa (gastos/93266/x.jpg) o solo el nombre del archivo junto con su carpeta.
      */
-    public function urlArchivo(string $archivo, ?string $carpeta = null): string
+    public function urlArchivo(string $archivo, string $carpeta): string
     {
-        $ruta = parse_url($archivo, PHP_URL_PATH) ?: $archivo;
-        $ruta = rawurldecode($ruta);
+        [$modulo, $codigo] = array_pad(explode('/', trim($carpeta, '/')), 2, '');
+        $nombre = basename(rawurldecode(parse_url($archivo, PHP_URL_PATH) ?: $archivo));
 
-        if (($p = strpos($ruta, '/storage/')) !== false) {
-            $ruta = substr($ruta, $p + strlen('/storage/'));
-        } elseif ($carpeta !== null && ($p = strpos($ruta, trim($carpeta, '/') . '/')) !== false) {
-            $ruta = substr($ruta, $p);
-        } elseif ($carpeta !== null) {
-            $ruta = trim($carpeta, '/') . '/' . basename($ruta);
-        }
+        return route('archivos.ver', ['modulo' => $modulo, 'codigo' => $codigo, 'archivo' => $nombre]);
+    }
 
-        $ruta = implode('/', array_map('rawurlencode', explode('/', ltrim($ruta, '/'))));
+    /**
+     * Archivos de una carpeta ("gastos/93266"). La API los copia antes desde la carpeta
+     * compartida de Gesplanet a su storage, así que esta llamada también los deja listos
+     * para obtenerArchivo(). Devuelve rutas relativas (gastos/93266/x.jpg).
+     */
+    public function obtenerArchivos(string $ruta): array
+    {
+        $res = $this->toObject($this->get('obtenerArchivos', ['ruta' => $ruta]));
 
-        return rtrim((string) config('crm.url_archivos'), '/') . '/' . $ruta;
+        return array_values(array_map('strval', (array) ($res->archivos ?? [])));
+    }
+
+    /** Contenido binario de un archivo (API obtenerArchivo, devuelve base64) o null si no existe. */
+    public function obtenerArchivo(string $ruta, string $archivo): ?string
+    {
+        $res = $this->toObject($this->get('obtenerArchivo', ['ruta' => $ruta, 'archivo' => $archivo]));
+        $datos = isset($res->archivo) ? base64_decode((string) $res->archivo, true) : false;
+
+        return $datos === false || $datos === '' ? null : $datos;
     }
 
     /**
