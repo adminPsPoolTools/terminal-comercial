@@ -666,6 +666,17 @@ class ApiService
     }
 
     /**
+     * Fichajes de HOY del empleado (API obtenerEntradasSalidas, tabla ENTRADAS_SALIDAS_EMPLEADO):
+     * ID, TIPO, PROYECTO, FECHA, HORA, COMENTARIO. null si la API no responde.
+     */
+    public function rrhhFichajesHoy(int $empleado): ?array
+    {
+        $r = $this->performRequest('GET', $this->makeApiUrl('obtenerEntradasSalidas'), ['comercial' => $empleado], true, 'ApiService::rrhhFichajesHoy');
+
+        return $r['ok'] ? $this->normalizeList($r['decoded']) : null;
+    }
+
+    /**
      * Registra un fichaje (insertar_estado.php). Campos: USER, TERMINAL, FECHA, HORA ("NOW" = hora
      * del servidor de RRHH), COMENTARIO, LONGITUD, LATITUD, DIRECCION, TIPO.
      */

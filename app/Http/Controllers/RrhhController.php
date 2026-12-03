@@ -102,6 +102,55 @@ class RrhhController extends Controller
         ]);
     }
 
+    /**
+     * Fichajes de hoy en orden cronológico y tiempo trabajado (entre ENTRADA/CONTINUA y la
+     * siguiente PARADA/SALIDA; si sigue trabajando, hasta ahora). JSON.
+     */
+    public function registros()
+    {
+        abort_unless(session()->has('rrhh_id'), 401);
+
+        $filas = $this->api->rrhhFichajesHoy((int) session('rrhh_id'));
+        if ($filas === null) {
+            return response()->json(['ok' => false, 'mensaje' => 'No se pudieron cargar los fichajes de hoy.'], 502);
+        }
+
+        $registros = collect($filas)
+            ->map(fn ($f) => [
+                'id'         => (int) ($f->ID ?? 0),
+                'tipo'       => strtoupper(trim((string) ($f->TIPO ?? ''))),
+                'hora'       => substr(trim((string) ($f->HORA ?? '')), 0, 8),
+                'comentario' => trim((string) ($f->COMENTARIO ?? '')),
+            ])
+            ->filter(fn ($r) => $r['hora'] !== '')
+            ->sortBy(fn ($r) => sprintf('%s-%012d', $r['hora'], $r['id']))   // la API los da al revés
+            ->values();
+
+        // Tiempo trabajado hoy
+        $segundos = 0;
+        $desde = null;
+        foreach ($registros as $r) {
+            $t = strtotime('today ' . $r['hora']);
+            if (in_array($r['tipo'], ['ENTRADA', 'CONTINUA'], true)) {
+                $desde ??= $t;
+            } elseif (in_array($r['tipo'], ['PARADA', 'SALIDA'], true) && $desde !== null) {
+                $segundos += max(0, $t - $desde);
+                $desde = null;
+            }
+        }
+        $trabajando = $desde !== null;
+        if ($trabajando) {
+            $segundos += max(0, time() - $desde);
+        }
+
+        return response()->json([
+            'ok'         => true,
+            'registros'  => $registros->map(fn ($r) => $r + ['hora_corta' => substr($r['hora'], 0, 5)]),
+            'trabajado'  => sprintf('%d h %02d min', intdiv($segundos, 3600), intdiv($segundos % 3600, 60)),
+            'trabajando' => $trabajando,
+        ]);
+    }
+
     /** Cierra solo la sesión de RRHH (la de comercial, si la hay, sigue abierta). */
     public function salir(Request $request)
     {

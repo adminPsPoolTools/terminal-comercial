@@ -38,6 +38,7 @@ Route::get('/auth/alarmas-tecnico', [AuthController::class, 'alarmasTecnico'])->
 // El controlador comprueba session('rrhh_id').
 Route::get('/rrhh',          [RrhhController::class, 'index'])->name('rrhh.index');
 Route::get('/rrhh/estado',   [RrhhController::class, 'estado'])->name('rrhh.estado');
+Route::get('/rrhh/registros', [RrhhController::class, 'registros'])->name('rrhh.registros');
 Route::post('/rrhh/fichar',  [RrhhController::class, 'fichar'])->name('rrhh.fichar');
 Route::post('/rrhh/salir',   [RrhhController::class, 'salir'])->name('rrhh.salir');
 

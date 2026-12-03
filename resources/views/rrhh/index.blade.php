@@ -47,6 +47,17 @@
     @endforeach
   </div>
   <p class="text-center text-xs text-slate-400">La hora del fichaje la pone el servidor de Recursos Humanos. Si lo permites, se guarda también tu ubicación.</p>
+
+  {{-- Fichajes de hoy: entradas, paradas, continuaciones y salidas --}}
+  <div class="crm-card p-4 sm:p-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h3 class="font-head text-base font-bold text-slate-900">Fichajes de hoy</h3>
+      <span class="text-sm text-slate-500">Trabajado: <strong id="rrhh-trabajado" class="font-mono text-slate-900">—</strong></span>
+    </div>
+    <ol id="rrhh-registros" class="mt-3 space-y-0">
+      <li><x-cargando texto="Cargando fichajes…" class="py-6" /></li>
+    </ol>
+  </div>
 </div>
 
 {{-- Confirmación (hoja inferior en móvil, ventana centrada en escritorio) --}}
@@ -84,6 +95,36 @@
     e.textContent = NOMBRES[r.estado] !== undefined ? NOMBRES[r.estado] : r.estado;
     document.querySelectorAll('[data-fichar]').forEach(function (b) {
       b.disabled = (r.permitidos || []).indexOf(b.getAttribute('data-fichar')) === -1;
+    });
+  }
+  var REGISTRO = {
+    ENTRADA:  { texto: 'Entrada',   punto: 'bg-emerald-500' },
+    PARADA:   { texto: 'Parada',    punto: 'bg-amber-500' },
+    CONTINUA: { texto: 'Continúa',  punto: 'bg-marca-500' },
+    SALIDA:   { texto: 'Salida',    punto: 'bg-red-500' }
+  };
+  function esc(s) { return $('<div>').text(s == null ? '' : s).html(); }
+  function cargarRegistros() {
+    $.getJSON('{{ route("rrhh.registros") }}', function (r) {
+      $('#rrhh-trabajado').text(r.trabajado + (r.trabajando ? ' (en curso)' : ''));
+      if (!r.registros.length) {
+        $('#rrhh-registros').html('<li class="py-4 text-center text-sm text-slate-500">Todavía no has fichado hoy.</li>');
+        return;
+      }
+      $('#rrhh-registros').html(r.registros.map(function (x, i) {
+        var d = REGISTRO[x.tipo] || { texto: x.tipo, punto: 'bg-slate-400' };
+        var linea = i < r.registros.length - 1 ? '<span class="absolute left-[7px] top-6 bottom-0 w-px bg-slate-200" aria-hidden="true"></span>' : '';
+        return '<li class="relative flex gap-3 pb-4 last:pb-0">' + linea +
+          '<span class="relative mt-1.5 h-[15px] w-[15px] shrink-0 rounded-full ring-4 ring-white ' + d.punto + '"></span>' +
+          '<div class="min-w-0 flex-1"><div class="flex items-baseline justify-between gap-3">' +
+          '<span class="font-semibold text-slate-900">' + esc(d.texto) + '</span>' +
+          '<span class="font-mono text-sm text-slate-600">' + esc(x.hora_corta) + '</span></div>' +
+          (x.comentario ? '<p class="text-sm text-slate-500 break-words">' + esc(x.comentario) + '</p>' : '') +
+          '</div></li>';
+      }).join(''));
+    }).fail(function (x) {
+      $('#rrhh-registros').html('<li class="py-4 text-center text-sm text-red-600">' +
+        esc((x.responseJSON && x.responseJSON.mensaje) || 'No se pudieron cargar los fichajes de hoy.') + '</li>');
     });
   }
   function bloquear() { document.querySelectorAll('[data-fichar]').forEach(function (b) { b.disabled = true; }); }
@@ -125,7 +166,7 @@
         tipo: tipoElegido, comentario: $('#inp-comentario').val(),
         latitud: c ? c.latitude : '', longitud: c ? c.longitude : ''
       }).done(function (r) {
-        aviso(r.mensaje, 'ok'); pintar(r); $('#inp-comentario').val(''); cerrar();
+        aviso(r.mensaje, 'ok'); pintar(r); $('#inp-comentario').val(''); cerrar(); cargarRegistros();
       }).fail(function (x) {
         aviso((x.responseJSON && x.responseJSON.mensaje) || 'No se pudo fichar. Inténtalo de nuevo.', 'error');
         cerrar(); cargarEstado();
@@ -134,6 +175,8 @@
   });
 
   cargarEstado();
+  cargarRegistros();
+  setInterval(cargarRegistros, 60000);   // el tiempo trabajado avanza mientras está en jornada
 })();
 </script>
 @endpush
