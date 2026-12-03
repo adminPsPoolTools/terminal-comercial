@@ -14,6 +14,9 @@
         Fecha: <strong>{{ $cabecera->PED_FECHA ?? '—' }}</strong>
         @if(!empty($cabecera->FECHASERVIR)) · A servir: <strong>{{ $cabecera->FECHASERVIR }}</strong> @endif
         @if(!empty($cabecera->PRESUPUESTO)) · Presupuesto: <a href="{{ route('presupuestos.detalle', $cabecera->PRESUPUESTO) }}" class="text-marca-700 hover:underline font-semibold">{{ $cabecera->PRESUPUESTO }}</a> @endif
+        @if(count($albaranes ?? [])) · {{ count($albaranes) > 1 ? 'Albaranes' : 'Albarán' }}:
+          @foreach($albaranes as $a)<a href="{{ route('albaranes.detalle', $a->codigo) }}" class="text-marca-700 hover:underline font-semibold">{{ $a->codigo }}</a>@if(!$loop->last), @endif @endforeach
+        @endif
       </p>
     </div>
     <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('pedidos.index') }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
@@ -58,8 +61,38 @@
     </div>
   </div>
 
+  {{-- Albaranes del pedido con su envío --}}
+  @if(count($albaranes ?? []))
+  <div class="crm-card p-4 info-card">
+    <h3>Albaranes y envíos</h3>
+    <ul class="divide-y divide-slate-100">
+      @foreach($albaranes as $a)
+      @php $s = $a->seguimiento; @endphp
+      <li class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex-1 min-w-0 text-sm">
+          <a href="{{ route('albaranes.detalle', $a->codigo) }}" class="font-mono font-semibold text-marca-700 hover:underline">Albarán {{ $a->codigo }}</a>
+          @if($a->fecha)<span class="text-xs text-slate-500"> · {{ $a->fecha }}</span>@endif
+          @if($a->importe !== null)<span class="text-xs text-slate-500"> · {{ number_format((float) $a->importe, 2, ',', '.') }} €</span>@endif
+          <p class="text-xs text-slate-500 mt-0.5 break-words">
+            @if($s->agencia){{ $s->agencia }}@endif
+            @if($s->expedicion) · Exp. <span class="font-mono">{{ $s->expedicion }}</span>@endif
+            @if(!$s->url && $s->motivo)<span class="block text-slate-400">{{ $s->motivo }}</span>@endif
+          </p>
+        </div>
+        @if($s->url)
+          <a href="{{ $s->url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary justify-center min-h-[40px] w-full sm:w-auto shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+            Seguimiento{{ $s->agencia ? ' ' . $s->agencia : '' }}
+          </a>
+        @endif
+      </li>
+      @endforeach
+    </ul>
+  </div>
+  @endif
+
   {{-- Líneas --}}
-  <div class="crm-card overflow-hidden">
+  <div class="crm-card">
     <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
       <h3 class="font-head font-semibold text-sm text-slate-800">Líneas</h3>
       <span class="text-xs text-slate-400">{{ count($lineas) }} artículo(s)</span>
@@ -67,17 +100,31 @@
     @if(empty($lineas))
       <div class="empty-state">Sin líneas.</div>
     @else
-    <div class="table-wrapper" style="overflow-x:hidden">
-      <table class="crm-table" style="table-layout:fixed; width:100%">
-        <colgroup>
-          <col style="width:100px">
-          <col>
-          <col style="width:70px">
-          <col style="width:70px">
-          <col style="width:90px">
-          <col style="width:70px">
-          <col style="width:100px">
-        </colgroup>
+    {{-- Móvil: una tarjeta por línea --}}
+    <ul class="md:hidden divide-y divide-slate-100">
+      @foreach($lineas as $lin)
+      @php $cant = (float)($lin->CANTIDAD ?? 0); $serv = (float)($lin->CANTIDAD_SERVIDA ?? 0); @endphp
+      <li class="px-4 py-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-mono text-xs font-semibold text-slate-500">{{ $lin->ARTICULO ?? '—' }}</p>
+            <p class="text-sm text-slate-800 break-words">{{ $lin->DESCRIPCION ?? '—' }}</p>
+          </div>
+          <p class="shrink-0 font-mono text-sm font-semibold">{{ number_format((float)($lin->IMPORTE??0),2,',','.') }} €</p>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">
+          {{ number_format($cant,2,',','.') }} × {{ number_format((float)($lin->PVP??0),2,',','.') }} €
+          @if((float)($lin->DTO ?? 0)) · Dto. {{ $lin->DTO }}% @endif
+          · <span class="{{ $cant > 0 && $serv >= $cant ? 'text-green-700' : ($serv > 0 ? 'text-amber-700' : '') }}">Servida {{ number_format($serv,2,',','.') }}</span>
+        </p>
+      </li>
+      @endforeach
+      <li class="flex justify-between px-4 py-3 bg-slate-50 text-sm"><span class="text-slate-500">Total</span>
+        <span class="font-mono font-bold">{{ number_format(array_sum(array_map(fn($l)=>(float)($l->IMPORTE??0),$lineas)),2,',','.') }} €</span></li>
+    </ul>
+
+    <div class="hidden md:block table-wrapper">
+      <table class="crm-table">
         <thead><tr>
           <th>Artículo</th><th>Descripción</th>
           <th class="td-right">Cant.</th><th class="td-right">Servida</th>
@@ -87,7 +134,7 @@
           @foreach($lineas as $lin)
           <tr>
             <td class="font-mono text-xs font-semibold">{{ $lin->ARTICULO ?? '—' }}</td>
-            <td class="text-xs text-slate-700" style="word-break:break-word; white-space:normal">{{ $lin->DESCRIPCION ?? '—' }}</td>
+            <td class="text-xs text-slate-700 !whitespace-normal min-w-[14rem]">{{ $lin->DESCRIPCION ?? '—' }}</td>
             <td class="td-right text-xs font-mono">{{ number_format((float)($lin->CANTIDAD??0),2,',','.') }}</td>
             <td class="td-right text-xs font-mono">{{ number_format((float)($lin->CANTIDAD_SERVIDA ?? 0),2,',','.') }}</td>
             <td class="td-right text-xs font-mono">{{ number_format((float)($lin->PVP??0),2,',','.').' €' }}</td>

@@ -34,7 +34,7 @@ class ApiSimulada extends App\Services\ApiService
                 'EXPEDIENTE' => $i % 2 ? 1003 + $i : 0, 'FECHA_ACTIVAR_ALARMA_AGENDA' => $i % 3 ? '2026-12-15' : null,
                 'COMERCIAL' => '9', 'ARTICULO' => 'ART-' . $i, 'DESCRIPCIONCATEGORIA' => 'Instaladores',
                 'ESTADO_AGENDA_ASOCIADO' => $i, 'REALIZAR_POR_USUARIO' => 'N', 'GASTO' => 'Dietas', 'MEDIOCOBRO' => 'Tarjeta', 'PAGADO' => 'N',
-                'DESCRIPCION_AGENCIA' => 'TIPSA', 'NEXPEDICION' => '0460010123456', 'LINK_SEGUIMIENTO' => 'https://www.tip-sa.com/es/localizacion-envios?ref=', 'NUMEROBULTOS' => 2, 'PESOTOTAL' => 18.5,
+                'DESCRIPCION_AGENCIA' => 'TIPSA', 'NEXPEDICION' => '0460010123456', 'LINK_SEGUIMIENTO' => 'https://www.tip-sa.com/es/localizacion-envios?ref=', 'NUMEROBULTOS' => 2, 'PESOTOTAL' => 18.5, 'TIQUET' => $i < 2 ? 2407858 + $i : 0,
             ];
         }
         $ep = basename(parse_url($url, PHP_URL_PATH));

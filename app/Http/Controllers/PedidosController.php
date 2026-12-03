@@ -21,7 +21,20 @@ class PedidosController extends Controller
     {
         $cabecera = $this->api->obtenerDetallePedido($codigo);
         $lineas   = $this->api->obtenerLineasPedido($codigo);
-        return view('pedidos.detalle', compact('cabecera', 'lineas', 'codigo'));
+
+        // Albaranes del pedido, con su envío y enlace de seguimiento (máx. 10 para no eternizar la carga)
+        $albaranes = [];
+        foreach (array_slice($this->api->obtenerAlbaranesDePedido($codigo), 0, 10) as $tiquet) {
+            $alb = $this->api->obtenerDetalleAlbaran($tiquet);
+            $albaranes[] = (object) [
+                'codigo'      => $tiquet,
+                'fecha'       => $alb->FECHA ?? null,
+                'importe'     => $alb->IMPORTECONIVA ?? $alb->BASEIMPONIBLE ?? null,
+                'seguimiento' => \App\Support\Seguimiento::de($alb),
+            ];
+        }
+
+        return view('pedidos.detalle', compact('cabecera', 'lineas', 'codigo', 'albaranes'));
     }
 
     public function list(Request $request)

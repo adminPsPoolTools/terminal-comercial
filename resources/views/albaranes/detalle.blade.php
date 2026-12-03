@@ -12,6 +12,7 @@
       <h1 class="font-head font-bold text-lg text-slate-900 leading-tight">{{ $cabecera->TITULO ?? '—' }}</h1>
       <p class="text-xs text-slate-500 mt-1">
         Fecha: <strong>{{ $cabecera->FECHA ?? '—' }}</strong>
+        @if(!empty($cabecera->PEDIDO) && (string) $cabecera->PEDIDO !== '0') · Pedido: <a href="{{ route('pedidos.detalle', $cabecera->PEDIDO) }}" class="text-marca-700 hover:underline font-semibold">{{ $cabecera->PEDIDO }}</a> @endif
         @if(!empty($cabecera->ESTADO)) · Estado: <span class="badge badge-blue text-xs">{{ $cabecera->ESTADO }}</span> @endif
       </p>
     </div>
@@ -61,13 +62,10 @@
     </div>
   </div>
 
-  {{-- Envío: agencia (Tipsa, Dachser…) y enlace de seguimiento = AGENCIAT.LINK_SEGUIMIENTO + NEXPEDICION,
-       igual que lo monta la API en Pedido::obtenerTrackings() --}}
+  {{-- Envío: agencia (Tipsa, Dachser…) y enlace de seguimiento (App\Support\Seguimiento) --}}
   @php
-    $expedicion = trim((string) ($cabecera->NEXPEDICION ?? ''));
-    $linkAgencia = trim((string) ($cabecera->LINK_SEGUIMIENTO ?? ''));
-    $urlSeguimiento = ($expedicion !== '' && preg_match('#^https?://#i', $linkAgencia)) ? $linkAgencia . rawurlencode($expedicion) : null;
-    $agencia = trim((string) ($cabecera->DESCRIPCION_AGENCIA ?? ''));
+    $seg = \App\Support\Seguimiento::de($cabecera);
+    [$agencia, $expedicion, $urlSeguimiento] = [$seg->agencia, $seg->expedicion, $seg->url];
     $bultos = (float) ($cabecera->NUMEROBULTOS ?? 0);
     $peso = (float) ($cabecera->PESOTOTAL ?? 0);
   @endphp
@@ -91,8 +89,8 @@
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
           Seguimiento{{ $agencia !== '' ? ' ' . $agencia : '' }}
         </a>
-      @elseif($expedicion !== '')
-        <p class="text-xs text-slate-400">La agencia no tiene enlace de seguimiento configurado.</p>
+      @elseif($seg->motivo)
+        <p class="text-xs text-slate-400 sm:max-w-[16rem]">{{ $seg->motivo }}</p>
       @endif
     </div>
   </div>

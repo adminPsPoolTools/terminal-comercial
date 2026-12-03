@@ -495,6 +495,14 @@ class ApiService
         return $this->getItem('obtenerInformacionAlbaran', ['proyecto' => config('crm.proyecto', 1), 'albaran' => $codigo]);
     }
 
+    /** Códigos de albarán (TIQUET) servidos de un pedido (API obtenerLineasTiquetPorPedido). */
+    public function obtenerAlbaranesDePedido(string $pedido): array
+    {
+        $codigos = array_map(fn ($r) => trim((string) ($r->TIQUET ?? '')), $this->getArray('obtenerLineasTiquetPorPedido', ['pedido' => $pedido]));
+
+        return array_values(array_unique(array_filter($codigos, fn ($c) => $c !== '' && $c !== '0')));
+    }
+
     public function obtenerLineasAlbaran(string $codigo): array
     {
         return $this->getArray('obtenerArticulosAlbaran', ['albaran' => $codigo]);

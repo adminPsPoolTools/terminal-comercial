@@ -119,6 +119,16 @@ return [
     'url_fotos_articulos' => env('CRM_URL_FOTOS_ARTICULOS', 'https://comercial.ps-pool.com/carpeta/imagenes/articulos/'),
 
     /*
+    | Enlace de seguimiento por agencia, solo para las agencias que NO lo tengan en Gesplanet
+    | (AGENCIAT.LINK_SEGUIMIENTO manda si existe). Clave = texto que aparece en el nombre de la
+    | agencia; el número de expedición se añade al final o sustituye a {expedicion}.
+    */
+    'seguimiento_agencias' => array_filter([
+        'TIPSA'   => env('CRM_SEGUIMIENTO_TIPSA'),
+        'DACHSER' => env('CRM_SEGUIMIENTO_DACHSER'),
+    ]),
+
+    /*
     |--------------------------------------------------------------------------
     | Comerciales con acceso a TODOS los usuarios en agenda/listados
     |--------------------------------------------------------------------------
