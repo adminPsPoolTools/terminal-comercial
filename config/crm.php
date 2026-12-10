@@ -160,6 +160,8 @@ return [
         // con esta clave, la misma que $claveSeguimientoDachser de la web antigua (sus enlaces siguen valiendo).
         'clave_firma'    => env('CRM_DACHSER_CLAVE_FIRMA'),
         'dias_enlace'    => (int) env('CRM_DACHSER_DIAS_ENLACE', 30),
+        // Dominio de los enlaces públicos (vacío = el del terminal). Ej.: https://seguimiento.ps-pool.com
+        'url_publica'    => env('CRM_SEGUIMIENTO_URL_PUBLICA'),
         'por_minuto'     => (int) env('CRM_SEGUIMIENTO_POR_MINUTO', 20),   // límite por IP de las páginas públicas
     ],
 

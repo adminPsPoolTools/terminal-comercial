@@ -100,7 +100,14 @@ class SeguimientoAlbaranService
     {
         $expires = now()->addDays((int) config('crm.dachser.dias_enlace', 30))->getTimestamp();
 
-        return route('seguimiento.publico', ['albaran' => $codigo, 'expires' => $expires, 'firma' => self::firma($codigo, $expires)]);
+        $parametros = ['albaran' => $codigo, 'expires' => $expires, 'firma' => self::firma($codigo, $expires)];
+
+        // Dominio público propio (p. ej. https://seguimiento.ps-pool.com) para no enseñar /V2/public
+        if ($base = rtrim((string) config('crm.dachser.url_publica'), '/')) {
+            return $base . route('seguimiento.publico', $parametros, false);
+        }
+
+        return route('seguimiento.publico', $parametros);
     }
 
     public static function firma(string $codigo, int $expires): string
