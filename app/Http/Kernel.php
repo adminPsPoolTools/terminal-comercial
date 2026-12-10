@@ -34,6 +34,8 @@ class Kernel extends HttpKernel
         'auth'             => \Illuminate\Auth\Middleware\Authenticate::class,
         'auth.basic'       => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.comercial'   => \App\Http\Middleware\CheckComercialAuth::class,
+        'api.token'        => \App\Http\Middleware\ApiToken::class,
+        'signed'           => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'cache.headers'    => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can'              => \Illuminate\Auth\Middleware\Authorize::class,
         'throttle'         => \Illuminate\Routing\Middleware\ThrottleRequests::class,

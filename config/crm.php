@@ -133,6 +133,19 @@ return [
     'seguimiento_sin_enlace' => [],
 
     /*
+    | API externa (/api/v1/…) para programas de fuera (Gesplanet…). Ver routes/api.php.
+    | Tokens en .env: CRM_API_TOKENS=gesplanet:token-largo,otro:otro-token
+    */
+    'api_externa' => [
+        'tokens' => collect(explode(',', (string) env('CRM_API_TOKENS', '')))
+            ->map(fn ($par) => array_map('trim', explode(':', $par, 2)))
+            ->filter(fn ($par) => count($par) === 2 && $par[0] !== '' && strlen($par[1]) >= 24)
+            ->mapWithKeys(fn ($par) => [$par[0] => $par[1]])
+            ->all(),
+        'por_minuto'   => (int) env('CRM_API_POR_MINUTO', 60),
+    ],
+
+    /*
     | Dachser (antes Azkar): seguimiento con su API (App\Services\DachserService).
     | Nº de seguimiento = código del albarán. Solo hay datos de envíos desde 'desde'.
     | La clave va SOLO en .env (CRM_DACHSER_API_KEY), nunca aquí.
@@ -143,6 +156,11 @@ return [
         'codigo_agencia' => env('CRM_DACHSER_CODIGO_AGENCIA', '5'),   // código de Dachser en Gesplanet (AGENCIAT)
         'nombres'        => ['DACHSER', 'AZKAR'],
         'desde'          => env('CRM_DACHSER_DESDE', '2026-01-01'),
+        // Enlace público /seguimiento/{albaran}?expires=…&firma=…: firma = HMAC-SHA256("albaran|expires")
+        // con esta clave, la misma que $claveSeguimientoDachser de la web antigua (sus enlaces siguen valiendo).
+        'clave_firma'    => env('CRM_DACHSER_CLAVE_FIRMA'),
+        'dias_enlace'    => (int) env('CRM_DACHSER_DIAS_ENLACE', 30),
+        'por_minuto'     => (int) env('CRM_SEGUIMIENTO_POR_MINUTO', 20),   // límite por IP de las páginas públicas
     ],
 
     /*

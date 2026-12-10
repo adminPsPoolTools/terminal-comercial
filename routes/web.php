@@ -43,6 +43,15 @@ Route::post('/rrhh/fichar',  [RrhhController::class, 'fichar'])->name('rrhh.fich
 Route::post('/rrhh/salir',   [RrhhController::class, 'salir'])->name('rrhh.salir');
 
 // ── Rutas protegidas ──────────────────────────────────────────────────────────
+// Seguimiento público de Dachser (sin iniciar sesión), limitado por IP:
+//   /dachser/{albaran}  solo con el albarán → firma y redirige a /seguimiento/{albaran}?expires=…&firma=…
+//   /api_dachser.php?codigo=…  enlaces de la web antigua
+Route::middleware('throttle:seguimiento')->controller(\App\Http\Controllers\SeguimientoPublicoController::class)->group(function () {
+    Route::get('/seguimiento/{albaran}', 'ver')->where('albaran', '[0-9]+')->name('seguimiento.publico');
+    Route::get('/dachser/{albaran}', 'abrir')->where('albaran', '[0-9]+([.,]0+)?')->name('seguimiento.dachser');
+    Route::get('/api_dachser.php', 'antiguo')->name('seguimiento.antiguo');
+});
+
 Route::middleware('auth.comercial')->group(function () {
 
     // Agenda
