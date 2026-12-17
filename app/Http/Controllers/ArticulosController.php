@@ -32,7 +32,10 @@ class ArticulosController extends Controller
             'pagina' => $pagina,
         ]);
         $hayMas = count($articulos) >= self::POR_PAGINA;
-        return view('articulos.list', compact('articulos', 'comercial', 'pagina', 'hayMas'));
+        $base = ($pagina - 1) * self::POR_PAGINA;          // artículos de los bloques anteriores
+        $desdeFinal = $request->boolean('final');          // se llega retrocediendo desde el bloque siguiente
+
+        return view('articulos.list', compact('articulos', 'comercial', 'pagina', 'hayMas', 'base', 'desdeFinal'));
     }
 
     /**

@@ -13,18 +13,22 @@
 @endsection
 @push('scripts')
 <script>
-function buscar(pagina) {
-  pagina = pagina || 1;
-  var q = $.trim($('#inp-busq').val());
+// bloque: la API devuelve los artículos de 100 en 100; dentro, tablas.js los pagina de 10 en 10
+var ultima = { q: '', bloque: 1 };
+function buscar(bloque, final) {
+  var q = bloque ? ultima.q : $.trim($('#inp-busq').val());
+  bloque = bloque || 1;
   if (!q) { $('#inp-busq').focus(); return; }
+  ultima = { q: q, bloque: bloque };
   var btn = document.getElementById('btn-buscar'); btn.disabled = true;
   $('#div-articulos').html(CRM.cargando());
-  $.get('{{ route("articulos.list") }}', { busqueda: q, pagina: pagina }, function (html) {
-    $('#div-articulos').html(html); btn.disabled = false; Articulos.iniciar();
+  $.get('{{ route("articulos.list") }}', { busqueda: q, pagina: bloque, final: final ? 1 : 0 }, function (html) {
+    $('#div-articulos').html(html); btn.disabled = false; CRM.tablas(); Articulos.iniciar();
   }).fail(function () {
     $('#div-articulos').html('<div class="empty-state">Error al cargar artículos. Inténtalo de nuevo.</div>'); btn.disabled = false;
   });
 }
+$('#div-articulos').on('crm:bloque', function (e) { var d = e.originalEvent.detail; buscar(ultima.bloque + d, d < 0); });
 $('#inp-busq').on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
 
 /* Precio, foto y disponibilidad por fila */
@@ -59,6 +63,7 @@ var Articulos = (function () {
       })(cola.shift());
     }
   }
+  function precio(fila) { if (!fila.hasAttribute('data-con-precio')) pedir(fila.getAttribute('data-articulo')); }   // si ya vino con el listado, no se pide
   function pedir(codigo) {
     if (codigo in cache) { if (cache[codigo] !== 'pendiente') pintarResumen(codigo, cache[codigo]); return; }
     cache[codigo] = 'pendiente'; cola.push(codigo); siguiente();
@@ -91,12 +96,12 @@ var Articulos = (function () {
     if ('IntersectionObserver' in window) {
       observador = new IntersectionObserver(function (entradas) {
         entradas.forEach(function (e) {
-          if (e.isIntersecting) { observador.unobserve(e.target); foto(e.target); pedir(e.target.getAttribute('data-articulo')); }
+          if (e.isIntersecting) { observador.unobserve(e.target); foto(e.target); precio(e.target); }
         });
       }, { rootMargin: '200px' });
       filas.forEach(function (f) { observador.observe(f); });
     } else {
-      filas.forEach(function (f) { if (f.offsetParent) { foto(f); pedir(f.getAttribute('data-articulo')); } });
+      filas.forEach(function (f) { if (f.offsetParent) { foto(f); precio(f); } });
     }
     var espera;
     $('#div-articulos').off('.disp')
