@@ -15,7 +15,8 @@
  *  - data-tabla="no" en la tabla o en un contenedor.
  *  - Contenedores con buscador propio (.tab-search, initCrmTable).
  *  - Columnas: th vacío o con data-orden="no" (y celdas con <input>) no se ordenan.
- *  - Filas con colspan (totales, separadores) se quedan fijas al final.
+ *  - Filas con colspan (totales, separadores) se quedan fijas al final. En las tarjetas de móvil,
+ *    la de totales va la última y lleva data-fija (<li data-fija>).
  * Valor de orden explícito en una celda: <td data-orden="20261217">.
  */
 (function () {
@@ -107,10 +108,12 @@
     if (datos.length < 2) return;
 
     // Tarjetas de móvil del mismo listado (mismo orden que las filas)
-    var tarjetas = null, claseTarjetas = 'md:hidden';
+    var tarjetas = null, tarjetaFija = null, claseTarjetas = 'md:hidden';
     Array.prototype.forEach.call(padre.children, function (el) {
-      if (el.tagName === 'UL' && /(^|\s)(md|lg):hidden(\s|$)/.test(el.className) && el.children.length === datos.length) {
-        tarjetas = el; claseTarjetas = /lg:hidden/.test(el.className) ? 'lg:hidden' : 'md:hidden';
+      if (el.tagName !== 'UL' || !/(^|\s)(md|lg):hidden(\s|$)/.test(el.className)) return;
+      var fijasMovil = Array.prototype.filter.call(el.children, function (li) { return li.hasAttribute('data-fija'); });
+      if (el.children.length - fijasMovil.length === datos.length) {
+        tarjetas = el; tarjetaFija = fijasMovil[0] || null; claseTarjetas = /lg:hidden/.test(el.className) ? 'lg:hidden' : 'md:hidden';
       }
     });
     datos.forEach(function (tr, i) { tr.__tarjeta = tarjetas ? tarjetas.children[i] : null; });
@@ -148,7 +151,7 @@
       var fin = fijas[0] || null;
       orden.forEach(function (o) {
         tbody.insertBefore(o.tr, fin);
-        if (o.tr.__tarjeta) tarjetas.appendChild(o.tr.__tarjeta);
+        if (o.tr.__tarjeta) tarjetas.insertBefore(o.tr.__tarjeta, tarjetaFija);
       });
       ths.forEach(function (th, j) {
         if (!th.classList.contains('th-ordenable')) return;

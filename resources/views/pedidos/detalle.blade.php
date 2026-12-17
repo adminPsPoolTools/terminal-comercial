@@ -119,7 +119,7 @@
         </p>
       </li>
       @endforeach
-      <li class="flex justify-between px-4 py-3 bg-slate-50 text-sm"><span class="text-slate-500">Total</span>
+      <li data-fija class="flex justify-between px-4 py-3 bg-slate-50 text-sm"><span class="text-slate-500">Total</span>
         <span class="font-mono font-bold">{{ number_format(array_sum(array_map(fn($l)=>(float)($l->IMPORTE??0),$lineas)),2,',','.') }} €</span></li>
     </ul>
 
