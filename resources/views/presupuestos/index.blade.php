@@ -18,7 +18,7 @@
         <input id="inp-titulo" type="text" class="form-input" placeholder="Buscar por título...">
       </div>
 
-      <div class="filter-group w-full sm:w-auto">
+      <div class="filter-group w-full sm:w-auto sm:max-w-[16rem]">
         <label class="form-label">Estado</label>
         <select id="sel-estado" class="form-select" style="min-width:150px">
           <option value="">Todos</option>
@@ -28,9 +28,9 @@
         </select>
       </div>
 
-      <div class="filter-group w-full sm:w-auto">
-        <label class="form-label">Provincia</label>
-        <select id="sel-provincia" class="form-select" style="min-width:140px">
+      <div class="filter-group w-full sm:w-44">
+        <label class="form-label" for="sel-provincia">Provincia</label>
+        <select id="sel-provincia" class="form-select" data-buscable>
           <option value="">Todas</option>
           @foreach($provincias as $p)
             <option value="{{ $p->CODIGO ?? '' }}">{{ $p->DESCRIPCION ?? $p->PROVINCIA ?? '' }}</option>
@@ -38,9 +38,9 @@
         </select>
       </div>
 
-      <div class="filter-group w-full sm:w-auto">
-        <label class="form-label">Población</label>
-        <select id="sel-poblacion" class="form-select" style="min-width:140px">
+      <div class="filter-group w-full sm:w-44">
+        <label class="form-label" for="sel-poblacion">Población</label>
+        <select id="sel-poblacion" class="form-select" data-buscable data-vacio="Elige antes una provincia.">
           <option value="">Todas</option>
         </select>
       </div>
@@ -98,24 +98,17 @@
 
 @push('scripts')
 <script>
-$('#sel-provincia').change(function() {
-  $.get('{{ route("presupuestos.poblaciones") }}', { provincia: $(this).val() }, function(html) {
-    $('#sel-poblacion').html(html);
-  });
-});
-
 function buscar() {
-  var btn = document.getElementById('btn-buscar'); btn.disabled = true;
-  $('#div-presupuestos').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');
-  $.get('{{ route("presupuestos.list") }}', {
+  CRM.listado('#div-presupuestos', '{{ route("presupuestos.list") }}', {
     fecha_desde: $('#inp-fecha').val(), titulo: $('#inp-titulo').val(),
     estado: $('#sel-estado').val(), provincia: $('#sel-provincia').val(),
     poblacion: $('#sel-poblacion').val(), proyecto: $('#sel-proyecto').val(),
     caracter: $('#sel-caracter').val(), orden: $('#sel-orden').val(),
-    orden_ori: $('#sel-orden-ori').val(),
-  }, function(html) { $('#div-presupuestos').html(html); btn.disabled = false; })
-   .fail(function() { $('#div-presupuestos').html('<div class="empty-state">Error al cargar presupuestos. Inténtalo de nuevo.</div>'); btn.disabled = false; });
+    orden_ori: $('#sel-orden-ori').val()
+  }, 'Error al cargar presupuestos. Inténtalo de nuevo.');
 }
+CRM.provinciaPoblacion('#sel-provincia', '#sel-poblacion');
+CRM.autoFiltros('filtros-presupuestos', buscar);
 $(function() { buscar(); });
 </script>
 @endpush

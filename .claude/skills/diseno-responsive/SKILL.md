@@ -86,6 +86,7 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
 | `<x-vacio>texto</x-vacio>` | Listado sin resultados |
 | `<x-estado :texto="…" [color="…"]>` | Insignia con color deducido del texto (pendiente, realizado, cerrado…) |
 | `<x-cabecera-ficha titulo subtitulo volver>` | Cabecera de ficha con título largo y botón Volver |
+| `CRM.autoFiltros(idPanel, buscar)` · `CRM.listado(destino, url, datos, error)` | Filtros que se aplican solos y carga AJAX que descarta las peticiones antiguas. Ejemplo: `expedientes/index` |
 | `<select data-buscable>` | Selector con buscador dentro de la lista (`public/js/selector.js`), para listas largas |
 | `<x-logo variante="…">` | Logo corporativo |
 

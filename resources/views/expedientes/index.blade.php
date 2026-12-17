@@ -16,17 +16,17 @@
         @foreach($estados as $e)<option value="{{ $e->CODIGO ?? '' }}">{{ $e->DESCRIPCION ?? '' }}</option>@endforeach
       </select>
     </x-filtro>
-    <x-filtro label="Provincia" for="sel-prov">
-      <select id="sel-prov" class="form-select">
+    <x-filtro label="Provincia" for="sel-prov" class="sm:!w-44">
+      <select id="sel-prov" class="form-select" data-buscable>
         <option value="">Todas</option>
         @foreach($provincias as $p)<option value="{{ $p->CODIGO ?? '' }}">{{ $p->DESCRIPCION ?? $p->PROVINCIA ?? '' }}</option>@endforeach
       </select>
     </x-filtro>
-    <x-filtro label="Población" for="sel-pob">
-      <select id="sel-pob" class="form-select"><option value="">Todas</option></select>
+    <x-filtro label="Población" for="sel-pob" class="sm:!w-44">
+      <select id="sel-pob" class="form-select" data-buscable data-vacio="Elige antes una provincia."><option value="">Todas</option></select>
     </x-filtro>
-    <x-filtro label="Com. asignado" for="sel-com">
-      <select id="sel-com" class="form-select">
+    <x-filtro label="Com. asignado" for="sel-com" class="sm:!w-44">
+      <select id="sel-com" class="form-select" data-buscable>
         <option value="0">Todos</option>
         @foreach($vendedores as $v)<option value="{{ $v->CODIGO }}">{{ $v->NOMBRE }}</option>@endforeach
       </select>
@@ -49,19 +49,15 @@
 @endsection
 @push('scripts')
 <script>
-function buscar(){
-  var btn=document.getElementById('btn-buscar'); btn.disabled=true;
-  $('#div-exp').html(CRM.cargando());
-  $.get('{{ route("expedientes.list") }}',{fecha_desde:$('#inp-fecha').val(),descripcion:$('#inp-desc').val(),estado:$('#sel-estado').val(),provincia:$('#sel-prov').val(),poblacion:$('#sel-pob').val(),com_asig:$('#sel-com').val(),cliente_presu:$('#inp-cpresu').val(),cliente_asign:$('#inp-casig').val()},function(html){$('#div-exp').html(html);btn.disabled=false;})
-   .fail(function(){$('#div-exp').html('<div class="empty-state">Error al cargar expedientes.</div>');btn.disabled=false;});
+function buscar() {
+  CRM.listado('#div-exp', '{{ route("expedientes.list") }}', {
+    fecha_desde: $('#inp-fecha').val(), descripcion: $('#inp-desc').val(), estado: $('#sel-estado').val(),
+    provincia: $('#sel-prov').val(), poblacion: $('#sel-pob').val(), com_asig: $('#sel-com').val(),
+    cliente_presu: $('#inp-cpresu').val(), cliente_asign: $('#inp-casig').val()
+  }, 'Error al cargar expedientes. Inténtalo de nuevo.');
 }
-// Intro en un campo de texto = buscar
-$('#filtros-expedientes').on('keydown','input[type=text]',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('#btn-buscar').click(); } });
-$('#sel-prov').change(function(){
-  $('#sel-pob').html('<option value="">Todas</option>');
-  if(!$(this).val()) return;
-  $.get('{{ route("presupuestos.poblaciones") }}',{provincia:$(this).val()},function(html){$('#sel-pob').html(html);});
-});
+CRM.provinciaPoblacion('#sel-prov', '#sel-pob');
+CRM.autoFiltros('filtros-expedientes', buscar);
 $(function(){buscar();});
 </script>
 @endpush

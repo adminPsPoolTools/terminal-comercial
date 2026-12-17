@@ -29,17 +29,13 @@
 @endsection
 @push('scripts')
 <script>
-function buscar(){
-  var btn=document.getElementById('btn-buscar'); btn.disabled=true;
-  $('#div-clientes').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');
-  $.get('{{ route("clientes.list") }}',{categoria:$('#sel-cat').val(),provincia:$('#sel-prov').val(),poblacion:$('#sel-pob').val()},function(html){$('#div-clientes').html(html);btn.disabled=false;})
-   .fail(function(){$('#div-clientes').html('<div class="empty-state">Error al cargar clientes.</div>');btn.disabled=false;});
+function buscar() {
+  CRM.listado('#div-clientes', '{{ route("clientes.list") }}', {
+    categoria: $('#sel-cat').val(), provincia: $('#sel-prov').val(), poblacion: $('#sel-pob').val()
+  }, 'Error al cargar clientes. Inténtalo de nuevo.');
 }
-$('#sel-prov').change(function(){
-  $('#sel-pob').html('<option value="">Todas</option>');
-  var prov=$(this).val(); if(!prov) return;
-  $.get('{{ route("presupuestos.poblaciones") }}',{provincia:prov},function(html){if($('#sel-prov').val()===prov)$('#sel-pob').html(html);});
-});
+CRM.provinciaPoblacion('#sel-prov', '#sel-pob');
+CRM.autoFiltros('filtros-clientes', buscar);
 $(function(){ buscar(); });
 </script>
 @endpush

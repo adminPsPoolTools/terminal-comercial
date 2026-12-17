@@ -250,6 +250,44 @@ document.addEventListener('click', function (e) {
   }
 });
 
+// ── Listados: cargar por AJAX y filtros que se aplican solos ──
+// Carga url en destino; si se pide otra vez antes de acabar, solo cuenta la última.
+CRM.listado = function (destino, url, datos, mensajeError) {
+  var $d = $(destino), btn = document.getElementById('btn-buscar');
+  if ($d.data('peticion')) $d.data('peticion').abort();
+  if (btn) btn.disabled = true;
+  $d.html(CRM.cargando());
+  var esta = $.get(url, datos);
+  $d.data('peticion', esta);
+  esta.done(function (html) { $d.html(html); })
+    .fail(function (x, motivo) { if (motivo !== 'abort') $d.html($('<div class="empty-state">').text(mensajeError)); })
+    .always(function () { if ($d.data('peticion') === esta) { $d.removeData('peticion'); if (btn) btn.disabled = false; } });
+};
+// Llama a buscar() al cambiar cualquier filtro del panel: desplegables al momento, fechas
+// cuando están completas y textos al dejar de escribir (o con Intro).
+CRM.autoFiltros = function (idPanel, buscar) {
+  var espera = null, $p = $('#' + idPanel);
+  function propio(e) { return e.target.getAttribute('role') !== 'combobox'; }   // no el buscador de los selectores
+  function en(ms) { clearTimeout(espera); espera = setTimeout(buscar, ms); }
+  $p.on('change', 'select', function () { en(0); });
+  $p.on('change', 'input[type=date]', function () {
+    clearTimeout(espera);
+    if (!this.value || this.value >= '1990') en(400);   // al teclear, el año llega a medias (0002, 0020…)
+  });
+  $p.on('input', 'input[type=text], input[type=search]', function (e) { if (propio(e)) en(700); });
+  $p.on('keydown', 'input[type=text], input[type=search]', function (e) {
+    if (e.key === 'Enter' && propio(e)) { e.preventDefault(); clearTimeout(espera); $('#btn-buscar').click(); }
+  });
+};
+// Provincia → carga sus poblaciones. Vacía la población al momento, antes de que se aplique el filtro.
+CRM.provinciaPoblacion = function (prov, pob) {
+  $(prov).on('change', function () {
+    var v = this.value;
+    $(pob).html('<option value="">Todas</option>');
+    if (v) $.get('{{ route("presupuestos.poblaciones") }}', { provincia: v }, function (html) { if ($(prov).val() === v) $(pob).html(html); });
+  });
+};
+
 // ── CSRF header for all AJAX ────────────────────────────────
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 
