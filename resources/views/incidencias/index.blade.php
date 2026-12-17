@@ -3,20 +3,26 @@
 @section('content')
 <div class="space-y-4">
   <x-filtros id="filtros-incidencias">
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="date" class="form-input" style="min-width:160px" value="{{ date('Y-m-d', strtotime('-1 month')) }}"></div>
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Estado</label>
-        <select id="sel-estado" class="form-select" style="min-width:150px">
-          <option selected>Todos</option>
-          @foreach($estados as $e)<option>{{ $e->ESTADO ?? '' }}</option>@endforeach
-        </select></div>
-      <button id="btn-buscar" data-filtros-buscar onclick="buscar()" class="btn btn-primary shrink-0 self-end">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
+    {{-- Por defecto, desde el 1 de enero del año en curso --}}
+    <x-filtro label="Fecha desde" for="inp-fecha"><input id="inp-fecha" type="date" class="form-input" value="{{ date('Y') }}-01-01"></x-filtro>
+    <x-filtro label="Estado" for="sel-estado">
+      <select id="sel-estado" class="form-select">
+        <option selected>Todos</option>
+        @foreach($estados as $e)<option>{{ $e->ESTADO ?? '' }}</option>@endforeach
+      </select>
+    </x-filtro>
+    <button id="btn-buscar" type="button" data-filtros-buscar onclick="buscar()" class="btn btn-primary w-full sm:w-auto min-h-[40px] justify-center">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
   </x-filtros>
-  <div id="div-inc" class="crm-card"><div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div></div>
+  <div id="div-inc" class="crm-card"><x-cargando /></div>
 </div>
 @endsection
 @push('scripts')
 <script>
-function buscar(){var btn=document.getElementById('btn-buscar');btn.disabled=true;$('#div-inc').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');$.get('{{ route("incidencias.list") }}',{fecha_desde:$('#inp-fecha').val(),estado:$('#sel-estado').val()},function(html){$('#div-inc').html(html);btn.disabled=false;}).fail(function(){$('#div-inc').html('<div class="empty-state">Error al cargar incidencias. Inténtalo de nuevo.</div>');btn.disabled=false;});}
+function buscar() {
+  CRM.listado('#div-inc', '{{ route("incidencias.list") }}', { fecha_desde: $('#inp-fecha').val(), estado: $('#sel-estado').val() },
+    'Error al cargar incidencias. Inténtalo de nuevo.');
+}
+CRM.autoFiltros('filtros-incidencias', buscar);
 $(function(){buscar();});
 </script>
 @endpush

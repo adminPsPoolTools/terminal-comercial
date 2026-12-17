@@ -11,7 +11,7 @@ class IncidenciasController extends Controller {
         $comercial = session('comercial_id');
         $filtros = [
             'comercial'   => $comercial,
-            'fecha_desde' => $this->fechaApi($request->input('fecha_desde'), date('Y-m-d', strtotime('-1 month'))), // por defecto, último mes
+            'fecha_desde' => $this->fechaApi($request->input('fecha_desde'), date('Y') . '-01-01'), // por defecto, el año en curso
             // La API añade "ESTADO LIKE :estado" salvo que reciba exactamente "Todos"
             'estado'      => $request->filled('estado') ? $request->input('estado') : 'Todos',
         ];

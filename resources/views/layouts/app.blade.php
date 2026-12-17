@@ -321,7 +321,7 @@ window.initCrmTable = function(cid) {
   var $tbody = $c.find('table tbody');
   var all = $tbody.find('tr').toArray();
   var filtered = all.slice();
-  var page = 1, ps = 10, sc = -1, asc = true;
+  var page = 1, ps = +$c.attr('data-por-pagina') || 10, sc = -1, asc = true;
   var $search = $c.find('.tab-search');
   var $count  = $c.find('.tab-count');
   var $prev   = $c.find('.btn-tab-prev');
