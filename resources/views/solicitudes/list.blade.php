@@ -1,6 +1,5 @@
 @php
   $fecha = fn ($f) => ($t = strtotime((string) $f)) ? date('d/m/Y', $t) : ($f ?: '—');
-  $euros = fn ($v) => number_format((float) $v, 2, ',', '.') . ' €';
   $hoy = strtotime('today');
   $filas = collect($solicitudes)->filter(fn ($r) => ! is_null($r->CODIGO ?? null))->map(function ($r) use ($hoy) {
       $t = strtotime((string) ($r->FECHA ?? ''));
@@ -30,9 +29,8 @@
         @if($verComercial)<span>{{ $row->NOMBRE_COMERCIAL ?? '' }}</span>@endif
       </div>
       @if($row->PRESUPUESTO)
-        <div class="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 text-sm">
+        <div class="mt-2 rounded-lg bg-slate-50 px-3 text-sm">
           <a href="{{ route('presupuestos.detalle', $row->PRESUPUESTO) }}" class="relative z-10 flex min-h-[40px] items-center font-medium text-marca-700">Presupuesto {{ $row->PRESUPUESTO }}</a>
-          @isset($row->BASEIMPONIBLE)<span class="font-mono font-semibold text-slate-900">{{ $euros($row->BASEIMPONIBLE) }}</span>@endisset
         </div>
       @else
         <p class="mt-1 text-xs text-slate-500">Sin presupuesto · {{ mb_strtolower($row->espera) }}</p>
@@ -47,11 +45,11 @@
     <thead><tr>
       <th>Código</th><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Carácter</th><th>Categoría</th>
       @if($verComercial)<th>Comercial</th>@endif
-      <th>Presupuesto</th><th>Estado</th><th class="td-right">Base imp.</th>
+      <th>Presupuesto</th><th>Estado</th>
     </tr></thead>
     <tbody>
       @foreach($filas as $row)
-        <tr data-situacion="{{ $row->PRESUPUESTO ? 'hechas' : 'pendientes' }}" data-dias="{{ $row->dias }}" data-importe="{{ (float) ($row->BASEIMPONIBLE ?? 0) }}"
+        <tr data-situacion="{{ $row->PRESUPUESTO ? 'hechas' : 'pendientes' }}" data-dias="{{ $row->dias }}"
             data-cliente="{{ $row->cliente }}" data-caracter="{{ trim((string) ($row->DESC_CARACTER ?? '')) }}" data-categoria="{{ trim((string) ($row->DESCRIPCIONCATEGORIA ?? '')) }}"
             data-estado="{{ $row->PRESUPUESTO ? trim((string) ($row->ESTADO_PRESUPUESTO ?? '')) : '' }}">
           <td><a href="{{ route('solicitudes.detalle', $row->CODIGO) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline">{{ $row->CODIGO }}</a></td>
@@ -65,7 +63,6 @@
             @if($row->PRESUPUESTO)<a href="{{ route('presupuestos.detalle', $row->PRESUPUESTO) }}" class="inline-block py-2 font-mono font-semibold text-marca-700 hover:underline">{{ $row->PRESUPUESTO }}</a>@else<span class="text-slate-500">{{ $row->espera }}</span>@endif
           </td>
           <td>@if(! $row->PRESUPUESTO)<x-estado texto="Pendiente" />@else<x-estado :texto="$row->ESTADO_PRESUPUESTO ?? null" />@endif</td>
-          <td class="td-right whitespace-nowrap font-mono text-sm">{{ $row->PRESUPUESTO && isset($row->BASEIMPONIBLE) ? $euros($row->BASEIMPONIBLE) : '—' }}</td>
         </tr>
       @endforeach
     </tbody>

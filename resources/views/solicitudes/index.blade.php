@@ -57,7 +57,6 @@ var Solicitudes = (function () {
   var situacion = 'pendientes', $campos = $('#filtros-solicitudes [data-campo]');
   function tabla() { return document.querySelector('#div-solicitudes table'); }
   function filas() { var t = tabla(); return t ? Array.prototype.slice.call(t.tBodies[0].rows) : []; }
-  function euros(n) { return n.toLocaleString('es-ES', { maximumFractionDigits: 0 }) + ' €'; }
 
   // Opciones de cada desplegable = valores del listado. Se conserva lo elegido si sigue existiendo.
   function opciones() {
@@ -72,16 +71,16 @@ var Solicitudes = (function () {
     });
   }
   function filtrar() {
-    var n = { pendientes: 0, hechas: 0, todas: 0 }, importe = 0, mas = 0;
+    var n = { pendientes: 0, hechas: 0, todas: 0 }, mas = 0;
     filas().forEach(function (tr) {
       var d = tr.dataset, ok = $campos.toArray().every(function (s) { return !s.value || d[s.dataset.campo] === s.value; });
       if (ok) {
         n.todas++; n[d.situacion]++;
-        if (d.situacion === 'hechas') importe += +d.importe || 0; else mas = Math.max(mas, +d.dias || 0);
+        if (d.situacion === 'pendientes') mas = Math.max(mas, +d.dias || 0);
       }
       tr.__fuera = !ok || (situacion !== 'todas' && d.situacion !== situacion);
     });
-    var detalle = { pendientes: n.pendientes && mas ? 'Más antigua: ' + mas + (mas === 1 ? ' día' : ' días') : '', hechas: n.hechas ? euros(importe) : '', todas: '' };
+    var detalle = { pendientes: n.pendientes && mas ? 'Más antigua: ' + mas + (mas === 1 ? ' día' : ' días') : '', hechas: '', todas: '' };
     $('[data-situacion]').each(function () {
       var s = this.dataset.situacion;
       this.setAttribute('aria-pressed', s === situacion);
