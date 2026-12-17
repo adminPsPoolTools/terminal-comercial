@@ -150,7 +150,6 @@ class ListadosController extends Controller
             'filas'    => $filas,
             'resumen'  => $resumen,
             'error'    => $res === null,
-            'periodo'  => date('d/m/Y', strtotime($desde)) . ' – ' . date('d/m/Y', strtotime($hasta)),
         ]);
     }
 
