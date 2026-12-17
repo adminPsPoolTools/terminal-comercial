@@ -33,6 +33,13 @@ function buscar() {
     .always(function () { if (peticion === esta) { peticion = null; btn.disabled = false; } });
 }
 $('#sel-servido').on('change', buscar);
+// Al teclear la fecha, el navegador avisa con años a medias (0002, 0020…): se espera a que esté completa
+var esperaFecha = null;
+$('#inp-fecha').on('change', function () {
+  clearTimeout(esperaFecha);
+  if (this.value && this.value < '1990') return;
+  esperaFecha = setTimeout(buscar, 400);
+});
 $(function(){buscar();});
 </script>
 @endpush
