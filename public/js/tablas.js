@@ -7,6 +7,9 @@
  *  - Buscador rápido encima del listado (si hay 5 filas o más): filtra la tabla y, si el listado
  *    tiene versión en tarjetas para móvil (<ul class="md:hidden">), también las tarjetas.
  *  - En móvil, un selector «Ordenar por…» ordena también las tarjetas.
+ *  - Si el listado NO tiene tarjetas propias, en móvil la tabla se pinta como tarjetas (clase
+ *    crm-table-movil + data-label con el título de cada columna; estilos en app.css).
+ *    Para dejarla como tabla con scroll: data-tabla-movil="no".
  *
  * Exclusiones:
  *  - data-tabla="no" en la tabla o en un contenedor.
@@ -57,8 +60,38 @@
     return colator ? colator.compare(a, b) : a.localeCompare(b);
   }
 
+  // ── Tarjetas automáticas en móvil ───────────────────────────────────────
+  var COLUMNA_ANCHA = /cliente|t[ií]tulo|descripci|comentario|direcci|e-?mail|correo|nombre|incidencia|art[ií]culo|motivo|observaci|asunto|progreso/i;
+  function tituloColumna(th) {
+    var c = th.cloneNode(true);
+    c.querySelectorAll('.sa, .th-flecha').forEach(function (f) { f.remove(); });
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function prepararMovil(tabla) {
+    if (tabla.__crmMovil || !tabla.tHead || !tabla.tHead.rows.length) return;
+    tabla.__crmMovil = true;
+    if (tabla.closest('[data-tabla-movil="no"]') || tabla.closest('.hidden[class*="md:"], .hidden[class*="lg:"]')) return;
+    var ths = Array.prototype.slice.call(tabla.tHead.rows[tabla.tHead.rows.length - 1].cells);
+    var titulos = ths.map(tituloColumna);
+    tabla.classList.add('crm-table-movil');
+    Array.prototype.forEach.call(tabla.rows, function (tr) {
+      if (tr.parentNode === tabla.tHead) return;
+      var col = 0, pie = tr.parentNode === tabla.tFoot || tr.classList.contains('total-row');
+      Array.prototype.forEach.call(tr.cells, function (td) {
+        var titulo = titulos[col], texto = td.textContent.trim();
+        col += td.colSpan;
+        if (td.colSpan > 1) return;
+        if (pie && !/\d/.test(texto) || pie && /^total/i.test(texto)) return;   // rótulo «Total»
+        if (titulo) td.setAttribute('data-label', titulo);
+        if (titulo && COLUMNA_ANCHA.test(titulo)) td.classList.add('celda-ancha');
+        if (/^[—–-]?$/.test(texto) && !td.querySelector('input, select, textarea, button, img, svg, [id]')) td.classList.add('celda-vacia');
+      });
+    });
+  }
+
   // ── Mejora de una tabla ─────────────────────────────────────────────────
   function mejorar(tabla) {
+    prepararMovil(tabla);
     if (tabla.__crmTabla || tabla.closest('[data-tabla="no"]')) return;
     var thead = tabla.tHead, tbody = tabla.tBodies[0];
     if (!thead || !tbody || !thead.rows.length) return;
@@ -128,7 +161,8 @@
 
     // ── Barra: buscador + ordenar (móvil) ──
     var conBuscador = datos.length >= MIN_FILAS_BUSCADOR;
-    if (!conBuscador && !(tarjetas && columnas.length)) return;
+    var ordenMovil = columnas.length && (tarjetas || tabla.classList.contains('crm-table-movil'));
+    if (!conBuscador && !ordenMovil) return;
 
     var barra = document.createElement('div');
     barra.className = 'crm-tabla-barra flex flex-wrap items-center gap-2 px-4 pt-3';
@@ -172,7 +206,7 @@
       });
     }
 
-    if (tarjetas && columnas.length) {
+    if (ordenMovil) {
       selectMovil = document.createElement('select');
       selectMovil.className = 'form-select w-full sm:w-auto ' + claseTarjetas;
       selectMovil.setAttribute('aria-label', 'Ordenar el listado');
@@ -205,10 +239,14 @@
   else mejorarTodo();
   if (window.MutationObserver) {
     new MutationObserver(function (cambios) {
-      for (var i = 0; i < cambios.length; i++) if (cambios[i].addedNodes.length) { programar(); return; }
+      for (var i = 0; i < cambios.length; i++) if (cambios[i].addedNodes.length) {
+        document.querySelectorAll('table.crm-table').forEach(prepararMovil);   // ya, para que no se vea el salto
+        programar(); return;
+      }
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
   window.CRM = window.CRM || {};
   window.CRM.tablas = mejorarTodo;
+  window.CRM.tablaMovil = prepararMovil;
 })();

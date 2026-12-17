@@ -113,7 +113,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 
 /* ─ Buttons ──────────────────────────────────────────────────── */
 .btn {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 8px 16px; border-radius: 8px;
   font-family: var(--font-body); font-size: 0.82rem; font-weight: 600;
   cursor: pointer; border: none; transition: all 0.15s;
@@ -212,7 +212,7 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 .nav-link.active svg { opacity: 1 !important; }
 
 /* ─ Content area ─────────────────────────────────────────────── */
-#content-area { padding: 24px; min-height: calc(100vh - var(--topbar-h)); }
+#content-area { padding: 24px; min-height: calc(100vh - var(--topbar-h)); min-height: calc(100dvh - var(--topbar-h)); }
 @media (max-width: 767px) { #content-area { padding: 14px; } }
 
 /* ─ Compact info grid (fichas detalle) ───────────────────────── */
@@ -239,3 +239,61 @@ h1,h2,h3,h4 { font-family: var(--font-head); }
 .crm-table th .th-flecha { display: inline-block; margin-left: .3rem; font-size: .7em; opacity: .35; }
 .crm-table th.th-activa { color: #00588e; }
 .crm-table th.th-activa .th-flecha { opacity: 1; }
+
+/* ─ Móvil y tablet: táctil e iPhone ──────────────────────────── */
+button, a, label, select, summary { touch-action: manipulation; }   /* sin zoom por doble toque */
+
+@media (max-width: 1023px), (pointer: coarse) {
+  /* iOS amplía la página al tocar un campo con letra menor de 16px, y la deja ampliada:
+     todo se sale de la pantalla. !important porque tailwind.css (text-xs, text-sm) va después. */
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  .form-input, .form-select { min-height: 42px; }
+  .btn, .btn-sm { min-height: 40px; }
+  #hamburger { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 1024px) { #hamburger { display: none !important; } }
+
+/* iOS: los campos de fecha y hora tienen un ancho propio que se sale de su contenedor */
+input[type=date], input[type=time], input[type=month], input[type=datetime-local] { min-width: 0; max-width: 100%; }
+@supports (-webkit-touch-callout: none) {
+  input[type=date], input[type=time], input[type=month], input[type=datetime-local] { -webkit-appearance: none; appearance: none; }
+  input::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
+}
+
+@media (max-width: 639px) {
+  .btn[data-filtros-buscar] { width: 100%; min-height: 44px; justify-content: center; }
+}
+
+/* Tablet: celdas más juntas para que quepan más columnas sin desplazar */
+@media (min-width: 768px) and (max-width: 1023px) { .crm-table th, .crm-table td { padding-left: 8px; padding-right: 8px; } }
+
+/* ─ Tablas como tarjetas en móvil (public/js/tablas.js) ──────── */
+/* tablas.js pone .crm-table-movil y data-label a las tablas que no tienen tarjetas propias.
+   Los !important ganan a los min-width/max-width/white-space en línea y a Tailwind. */
+@media (max-width: 767px) {
+  .table-wrapper > .crm-table-movil { min-width: 0 !important; }
+  .crm-table-movil, .crm-table-movil tbody, .crm-table-movil tfoot { display: block; width: 100%; }
+  .crm-table-movil thead { display: none; }
+  .crm-table-movil tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px 14px;
+    padding: 12px 16px; border-bottom: 1px solid #e2e8f0;
+  }
+  .crm-table-movil tbody tr:last-child { border-bottom: none; }
+  .crm-table-movil td {
+    display: block; min-width: 0 !important; max-width: none !important; padding: 0; border: 0 !important;
+    font-size: 0.875rem; text-align: left !important; white-space: normal !important;
+    overflow: visible !important; overflow-wrap: anywhere;
+  }
+  .crm-table-movil td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 1px;
+    font: 600 0.66rem/1.4 var(--font-body); letter-spacing: .05em; text-transform: uppercase; color: #64748b;
+  }
+  .crm-table-movil td.celda-ancha, .crm-table-movil tbody td[colspan] { grid-column: 1 / -1; }
+  .crm-table-movil td.celda-vacia, .crm-table-movil td:empty { display: none; }
+  .crm-table-movil tbody tr:hover td { background: transparent; }
+  .crm-table-movil td > a:not(.btn) { display: inline-block; padding: 4px 0; }
+  .crm-table-movil .badge { white-space: normal; }
+  .crm-table-movil .total-row { background: #f8fafc; border-top: 2px solid #e2e8f0; }
+  .crm-table-movil .total-row td { background: transparent; }
+  .crm-table-movil .total-row td:not([data-label]) { grid-column: 1 / -1; padding: 0 !important; }
+}

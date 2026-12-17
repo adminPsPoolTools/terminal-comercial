@@ -275,6 +275,8 @@ setInterval(pollAlarmas, 15000);
 window.initCrmTable = function(cid) {
   var $c = $('#' + cid);
   if (!$c.length) return;
+  // Tarjetas en móvil: etiquetar todas las filas antes de paginar
+  if (window.CRM && CRM.tablaMovil) $c.find('table').each(function(){ CRM.tablaMovil(this); });
   var $tbody = $c.find('table tbody');
   var all = $tbody.find('tr').toArray();
   var filtered = all.slice();
@@ -298,7 +300,8 @@ window.initCrmTable = function(cid) {
     $info.text(page + ' / ' + pages);
     $prev.prop('disabled', page <= 1);
     $next.prop('disabled', page >= pages);
-    $c.find('th.srt').each(function(i){
+    $c.find('th.srt').each(function(){
+      var i = $(this).index();
       $(this).find('.sa').text(i===sc ? (asc?'↑':'↓') : '↕');
     });
   }
@@ -315,9 +318,13 @@ window.initCrmTable = function(cid) {
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10).replace(/-/g,'');
     return null;
   }
-  $c.find('th.srt').each(function(i){
-    $(this).css('cursor','pointer').on('click', function(){
-      if(sc===i) asc=!asc; else{sc=i;asc=true;}
+  // $ths: la columna se busca por su posición real (puede haber cabeceras sin ordenar entre medias)
+  var $orden = $('<select class="form-select w-full md:hidden" aria-label="Ordenar el listado"><option value="">Ordenar por…</option></select>');
+  $c.find('th.srt').each(function(){
+    var i = $(this).index(), t = $(this).clone().find('.sa').remove().end().text().trim();
+    $orden.append($('<option>').val(i+':a').text(t+' ↑'), $('<option>').val(i+':d').text(t+' ↓'));
+    $(this).css('cursor','pointer').on('click', function(e, dir){
+      if(dir) { sc=i; asc = dir==='a'; } else if(sc===i) asc=!asc; else{sc=i;asc=true;}
       filtered.sort(function(a,b){
         var ta=cellTxt(a,i), tb=cellTxt(b,i);
         var da=parseDateVal(ta), db=parseDateVal(tb);
@@ -330,6 +337,11 @@ window.initCrmTable = function(cid) {
       page=1; render();
     });
   });
+  $orden.on('change', function(){
+    var p = this.value.split(':'); if(!p[1]) return;
+    $c.find('thead tr').last().children().eq(+p[0]).trigger('click', [p[1]]);
+  });
+  $search.parent().after($orden);
   render();
 };
 </script>

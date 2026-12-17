@@ -51,6 +51,12 @@ Mide siempre en **360/375 px**, **820 px** y **1440 px**.
     botón «Volver» con `shrink-0`.
 11. **Estados de carga y error** en cada listado AJAX: spinner mientras carga y `.fail()` con
     mensaje (nunca dejar el spinner girando para siempre).
+12. **iPhone: campos a 16px o más.** Safari de iOS amplía la página al tocar un campo con letra menor
+    y la deja ampliada (todo se sale). `app.css` ya fuerza 16px en móvil/tablet: no lo anules.
+13. **Modales**: panel con `max-h-full overflow-y-auto`, alto ajustado a `visualViewport` (el teclado de
+    iOS no encoge la ventana) y sin `focus()` automático en táctil. Referencia: `rrhh/index`.
+14. **Tablas sin tarjetas propias**: `tablas.js` las pinta solas como tarjetas en móvil
+    (`crm-table-movil` + `data-label`). Para dejarlas con scroll: `data-tabla-movil="no"`.
 
 ## Marca PS Pool (sacada de www.ps-pool.com)
 

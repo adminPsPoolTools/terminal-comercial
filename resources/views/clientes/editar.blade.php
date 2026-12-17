@@ -66,9 +66,9 @@
 
         <div>
           <label class="form-label">Tipo fiscal</label>
-          <div class="flex gap-4 mt-1.5">
+          <div class="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
             @foreach(['N' => 'Nacional', 'I' => 'Intracomunitario', 'E' => 'Extracomunitario'] as $val => $lbl)
-            <label class="flex items-center gap-1.5 text-sm text-slate-700 cursor-pointer">
+            <label class="flex min-h-[40px] items-center gap-1.5 text-sm text-slate-700 cursor-pointer lg:min-h-0">
               <input type="radio" name="es_extracomunitario" value="{{ $val }}" {{ old('es_extracomunitario', $cliente->ES_EXTRACOMUNITARIO ?? 'N') === $val ? 'checked' : '' }} class="accent-marca-700">
               {{ $lbl }}
             </label>

@@ -37,7 +37,7 @@
   <div id="rrhh-aviso" class="hidden rounded-lg border px-4 py-3 text-sm font-medium" role="status"></div>
 
   {{-- Botones de fichaje: solo se activan los que tocan según el estado --}}
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
     @foreach($botones as $tipo => $b)
       <button type="button" data-fichar="{{ $tipo }}" disabled
               class="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-2xl px-3 py-4 font-head text-base sm:text-lg font-bold uppercase tracking-wide text-white shadow-sm transition {{ $b['clase'] }} disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">
@@ -60,14 +60,15 @@
   </div>
 </div>
 
-{{-- Confirmación (hoja inferior en móvil, ventana centrada en escritorio) --}}
+{{-- Confirmación (hoja inferior en móvil, ventana centrada en escritorio).
+     El alto se ajusta a la zona visible (ajustarModal): con el teclado abierto no se sale de la pantalla. --}}
 <div id="modal-fichar" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
-  <div class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl bg-white p-5 shadow-xl">
+  <div class="w-full sm:max-w-md max-h-full overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-5 shadow-xl">
     <h3 id="modal-titulo" class="font-head text-lg font-bold text-slate-900">Fichar <span id="modal-tipo"></span></h3>
     <p class="mt-1 text-sm text-slate-500" id="modal-hora"></p>
     <label for="inp-comentario" class="form-label mt-4">Comentario (opcional)</label>
-    <textarea id="inp-comentario" rows="3" maxlength="250" class="form-input" placeholder="Ej.: visita en obra, médico…"></textarea>
-    <div class="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+    <textarea id="inp-comentario" rows="2" maxlength="250" class="form-input" placeholder="Ej.: visita en obra, médico…"></textarea>
+    <div class="mt-4 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
       <button type="button" id="btn-cancelar" class="btn btn-secondary justify-center min-h-[44px]">Cancelar</button>
       <button type="button" id="btn-aceptar" class="btn btn-primary justify-center min-h-[44px] sm:min-w-[9rem]">Fichar</button>
     </div>
@@ -139,9 +140,26 @@
     document.getElementById('modal-tipo').textContent = TEXTOS[tipo] || tipo;
     document.getElementById('modal-hora').textContent = new Date().toLocaleString('es-ES', { dateStyle: 'full', timeStyle: 'short' });
     var m = document.getElementById('modal-fichar'); m.classList.remove('hidden'); m.classList.add('flex');
-    document.getElementById('inp-comentario').focus();
+    document.documentElement.style.overflow = 'hidden';   // la página de detrás no se mueve
+    ajustarModal();
+    // Solo con ratón: en móvil abriría el teclado y taparía los botones
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) document.getElementById('inp-comentario').focus();
   }
-  function cerrar() { var m = document.getElementById('modal-fichar'); m.classList.add('hidden'); m.classList.remove('flex'); }
+  function cerrar() {
+    var m = document.getElementById('modal-fichar'); m.classList.add('hidden'); m.classList.remove('flex');
+    document.documentElement.style.overflow = '';
+    if (m.contains(document.activeElement)) document.activeElement.blur();   // cierra el teclado
+  }
+  // El modal ocupa justo la zona visible: en iPhone el teclado no encoge la ventana, solo visualViewport
+  function ajustarModal() {
+    var v = window.visualViewport, m = document.getElementById('modal-fichar');
+    if (!v || m.classList.contains('hidden')) return;
+    m.style.top = v.offsetTop + 'px'; m.style.height = v.height + 'px'; m.style.bottom = 'auto';
+  }
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', ajustarModal);
+    visualViewport.addEventListener('scroll', ajustarModal);
+  }
 
   // Ubicación opcional: se espera como mucho 6 s (el sistema antiguo la pedía pero no la esperaba)
   function ubicacion(cb) {

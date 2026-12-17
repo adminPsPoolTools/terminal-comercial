@@ -59,7 +59,7 @@
                   <div class="w-full bg-slate-100 rounded-full h-2">
                     <div class="h-2 rounded-full" style="width:{{ min(100, $pct) }}%;background:{{ $color }}"></div>
                   </div>
-                  <span class="font-mono text-xs font-bold" style="color:{{ $color }}">{{ $pct }}%</span>
+                  <span class="shrink-0 whitespace-nowrap font-mono text-xs font-bold" style="color:{{ $color }}">{{ $pct }}%</span>
                 </div>
               </td>
             </tr>

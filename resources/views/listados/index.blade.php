@@ -49,7 +49,7 @@
   <div id="div-listado" class="crm-card hidden">
     <div class="flex items-center justify-between p-4 border-b border-slate-100">
       <h3 id="listado-title" class="font-head font-semibold text-slate-800"></h3>
-      <button onclick="$('#div-listado').addClass('hidden')" class="text-slate-400 hover:text-slate-600">
+      <button onclick="$('#div-listado').addClass('hidden')" class="-m-2 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-slate-600" aria-label="Cerrar listado">
         @include('partials.icon', ['name'=>'x'])
       </button>
     </div>

@@ -23,7 +23,7 @@
     {{-- Fecha, hora, tipo, proyecto --}}
     <div class="crm-card p-5">
       <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Datos generales</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
           <label class="form-label">Fecha <span class="text-red-500">*</span></label>
           <input type="date" name="fecha" class="form-input" value="{{ date('Y-m-d') }}" required>
@@ -98,8 +98,8 @@
       <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Acciones</h3>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         @foreach($acciones as $a)
-          <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input type="checkbox" name="acciones[]" value="{{ $a->CODIGO ?? '' }}" class="rounded border-slate-300">
+          <label class="flex min-h-[40px] min-w-0 items-center gap-2 break-words text-sm text-slate-700 cursor-pointer lg:min-h-0">
+            <input type="checkbox" name="acciones[]" value="{{ $a->CODIGO ?? '' }}" class="h-5 w-5 shrink-0 rounded border-slate-300 lg:h-4 lg:w-4">
             {{ $a->DESCRIPCION_ACCION ?? $a->CODIGO ?? '' }}
           </label>
         @endforeach
@@ -113,8 +113,8 @@
       <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Asuntos tratados</h3>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         @foreach($asuntos as $a)
-          <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input type="checkbox" name="asuntos[]" value="{{ $a->CODIGO ?? '' }}" class="rounded border-slate-300">
+          <label class="flex min-h-[40px] min-w-0 items-center gap-2 break-words text-sm text-slate-700 cursor-pointer lg:min-h-0">
+            <input type="checkbox" name="asuntos[]" value="{{ $a->CODIGO ?? '' }}" class="h-5 w-5 shrink-0 rounded border-slate-300 lg:h-4 lg:w-4">
             {{ $a->DESCRIPCION_ASUNTO ?? $a->CODIGO ?? '' }}
           </label>
         @endforeach
