@@ -7,6 +7,10 @@
   $conDocumento = ! $nuevo && (($gasto->PAGADO ?? 'N') === 'S' || count($archivos) > 0);
   $fecha  = old('fecha', ! $nuevo && ! empty($gasto->FECHA) && strtotime($gasto->FECHA) ? date('Y-m-d', strtotime($gasto->FECHA)) : date('Y-m-d'));
   $importe = old('importe', ! $nuevo && isset($gasto->IMPORTE) ? number_format((float) $gasto->IMPORTE, 2, ',', '') : '');
+  // Gasto nuevo: medio de pago «Tarjeta» ya elegido (el nombre más corto que la contenga)
+  $tarjeta = collect($mediosCobro)->filter(fn ($m) => stripos((string) ($m->DESCRIPCION ?? ''), 'tarjeta') !== false)
+      ->sortBy(fn ($m) => strlen(trim($m->DESCRIPCION)))->first();
+  $medio = trim((string) old('mediocobro', $nuevo ? ($tarjeta->CODIGO ?? '') : ($gasto->MEDIOCOBRO ?? '')));
 @endphp
 @section('title', $nuevo ? 'Nuevo gasto' : "Gasto $codigo")
 @section('page-title', $nuevo ? 'Nuevo gasto' : "Gasto $codigo")
@@ -61,7 +65,7 @@
           <select id="mediocobro" name="mediocobro" class="form-select" required>
             <option value="">— Elige —</option>
             @foreach($mediosCobro as $m)
-              <option value="{{ $m->CODIGO }}" @selected(trim((string) old('mediocobro', $gasto->MEDIOCOBRO ?? '')) === trim((string) $m->CODIGO))>{{ $m->DESCRIPCION }}</option>
+              <option value="{{ $m->CODIGO }}" @selected($medio === trim((string) $m->CODIGO))>{{ $m->DESCRIPCION }}</option>
             @endforeach
           </select>
         </div>
