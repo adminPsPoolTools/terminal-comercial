@@ -21,6 +21,8 @@
  *  Si el servidor envía los datos por bloques: data-base="100" (filas de bloques anteriores),
  *  data-hay-mas (queda otro bloque) y data-desde-final (empezar en la última página). Al pasar del
  *  principio o del final, la tabla lanza el evento «crm:bloque» con detail 1 o -1.
+ * Filtros de la pantalla: con data-filtrable, marcar tr.__fuera = true en las filas que sobran y lanzar
+ *  el evento «crm:filtrar» en la tabla (ver solicitudes/index). Se combina con el buscador y las páginas.
  * Valor de orden explícito en una celda: <td data-orden="20261217">.
  */
 (function () {
@@ -109,7 +111,8 @@
     var filas = Array.prototype.slice.call(tbody.rows);
     var fijas = filas.filter(function (tr) { return tr.querySelector('td[colspan], td[rowspan]'); });
     var datos = filas.filter(function (tr) { return fijas.indexOf(tr) === -1; });
-    if (datos.length < 2) return;
+    var filtrable = tabla.hasAttribute('data-filtrable');
+    if (datos.length < (filtrable ? 1 : 2)) return;
 
     // Tarjetas de móvil del mismo listado (mismo orden que las filas)
     var tarjetas = null, tarjetaFija = null, claseTarjetas = 'md:hidden';
@@ -172,14 +175,14 @@
     var base = porPagina ? Math.round((+tabla.getAttribute('data-base') || 0) / porPagina) : 0;
     var hayMas = tabla.hasAttribute('data-hay-mas'), paginas = 1, anterior, siguiente, numero;
     function mostrar() {
-      var n = 0;
+      var n = 0, vale = function (tr) { return !tr.__oculta && !tr.__fuera; };
       var orden = porPagina ? Array.prototype.filter.call(tbody.rows, function (tr) { return fijas.indexOf(tr) === -1; }) : datos;
-      var total = orden.filter(function (tr) { return !tr.__oculta; }).length;
+      var total = orden.filter(vale).length;
       paginas = porPagina ? Math.max(1, Math.ceil(total / porPagina)) : 1;
       pagina = Math.max(1, Math.min(pagina, paginas));
       orden.forEach(function (tr) {
-        var ok = !tr.__oculta && (!porPagina || Math.floor(n / porPagina) + 1 === pagina);
-        if (!tr.__oculta) n++;
+        var ok = vale(tr) && (!porPagina || Math.floor(n / porPagina) + 1 === pagina);
+        if (vale(tr)) n++;
         tr.style.display = ok ? '' : 'none';
         if (tr.__tarjeta) tr.__tarjeta.style.display = ok ? '' : 'none';
       });
@@ -196,15 +199,30 @@
       pagina += d; mostrar();
     }
 
+    var vacio = null, cuenta = null, palabras = [];
+    function refrescar() {
+      pagina = 1;
+      var visibles = mostrar(), de = datos.filter(function (tr) { return !tr.__fuera; }).length;
+      if (cuenta) cuenta.textContent = palabras.length ? visibles + ' de ' + de : '';
+      if (vacio) vacio.classList.toggle('hidden', visibles > 0);
+    }
+    if (filtrable) tabla.addEventListener('crm:filtrar', refrescar);
+
     // ── Barra: buscador + ordenar (móvil) ──
     var conBuscador = datos.length >= MIN_FILAS_BUSCADOR;
     var ordenMovil = columnas.length && (tarjetas || tabla.classList.contains('crm-table-movil'));
     var conPaginas = porPagina > 0 && (datos.length > porPagina || base > 0 || hayMas);
-    if (!conBuscador && !ordenMovil && !conPaginas) return;
+    if (conBuscador || filtrable) {
+      vacio = document.createElement('div');
+      vacio.className = 'hidden px-4 py-8 text-center text-sm text-slate-500';
+      vacio.textContent = filtrable ? 'Ningún resultado con estos filtros.' : 'Ningún resultado coincide con la búsqueda.';
+      padre.insertBefore(vacio, tarjetas && tarjetas.compareDocumentPosition(envoltorio) & Node.DOCUMENT_POSITION_FOLLOWING ? tarjetas : envoltorio);
+    }
+    if (!conBuscador && !ordenMovil && !conPaginas) { if (filtrable) refrescar(); return; }
 
     var barra = document.createElement('div');
     barra.className = 'crm-tabla-barra flex flex-wrap items-center gap-2 px-4 pt-3';
-    var cuenta = document.createElement('span');
+    cuenta = document.createElement('span');
     cuenta.className = 'text-xs text-slate-500 whitespace-nowrap';
     cuenta.setAttribute('aria-live', 'polite');
 
@@ -222,23 +240,17 @@
       barra.appendChild(caja);
 
       datos.forEach(function (tr) { tr.__texto = normalizar(tr.textContent + ' ' + (tr.__tarjeta ? tr.__tarjeta.textContent : '')); });
-      var vacio = document.createElement('div');
-      vacio.className = 'hidden px-4 py-8 text-center text-sm text-slate-500';
-      vacio.textContent = 'Ningún resultado coincide con la búsqueda.';
-      padre.insertBefore(vacio, tarjetas && tarjetas.compareDocumentPosition(envoltorio) & Node.DOCUMENT_POSITION_FOLLOWING ? tarjetas : envoltorio);
 
       var espera;
       input.addEventListener('input', function () {
         clearTimeout(espera);
         espera = setTimeout(function () {
-          var palabras = normalizar(input.value).split(' ').filter(Boolean);
+          palabras = normalizar(input.value).split(' ').filter(Boolean);
           datos.forEach(function (tr) {
             tr.__oculta = !palabras.every(function (p) { return tr.__texto.indexOf(p) !== -1; });
           });
-          buscando = palabras.length > 0; pagina = 1;
-          var visibles = mostrar();
-          cuenta.textContent = palabras.length ? visibles + ' de ' + datos.length : '';
-          vacio.classList.toggle('hidden', visibles > 0);
+          buscando = palabras.length > 0;
+          refrescar();
         }, 120);
       });
     }
@@ -282,6 +294,7 @@
       if (tabla.hasAttribute('data-desde-final')) pagina = Infinity;
       mostrar();
     }
+    if (filtrable) refrescar();
 
     var primero = tarjetas && (tarjetas.compareDocumentPosition(envoltorio) & Node.DOCUMENT_POSITION_FOLLOWING) ? tarjetas : envoltorio;
     padre.insertBefore(barra, primero);

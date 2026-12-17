@@ -53,6 +53,7 @@
           ['route'=>'agenda.index',      'label'=>'Agenda',         'icon'=>'calendar'],
           ['route'=>'clientes.index',    'label'=>'Clientes',       'icon'=>'users'],
           ['route'=>'articulos.index',   'label'=>'Artículos',      'icon'=>'package'],
+          ['route'=>'solicitudes.index', 'label'=>'Solicitudes',    'icon'=>'mail'],
           ['route'=>'presupuestos.index','label'=>'Presupuestos',   'icon'=>'file-text'],
           ['route'=>'expedientes.index', 'label'=>'Expedientes',    'icon'=>'folder'],
           ['route'=>'gastos.index',      'label'=>'Gastos',         'icon'=>'dollar'],

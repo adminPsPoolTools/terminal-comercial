@@ -37,6 +37,34 @@ class SolicitudesController extends Controller
 
     public function __construct(protected ApiService $api) {}
 
+    /** Resumen de solicitudes del comercial (los administradores pueden elegir otro o todos). */
+    public function index()
+    {
+        $esAdmin = in_array((int) session('comercial_id'), config('crm.admin_comerciales', []));
+        $usuarios = $esAdmin ? $this->api->obtenerUsuariosVendedores() : [];
+
+        return view('solicitudes.index', compact('esAdmin', 'usuarios'));
+    }
+
+    /** Todas las del periodo: la pantalla filtra el resto de campos en el navegador, sin recargar. */
+    public function list(Request $request)
+    {
+        $comercial = $this->usuarioConsultado($request->input('comercial'));
+        $filas = $this->api->buscarSolicitudesPresupuesto([
+            'comercial'   => $comercial,      // 0 = todos (solo administradores, ver usuarioConsultado)
+            'fecha_desde' => $this->fechaApi($request->input('fecha_desde'), date('Y') . '-01-01'),
+            'fecha_hasta' => $this->fechaApi($request->input('fecha_hasta'), '2099-12-31'),
+        ]);
+        abort_if($filas === null, 502);
+
+        foreach ($filas as $f) {
+            $f->CLIENTE     = ClientesController::codigoCliente($f->CLIENTE ?? '');
+            $f->PRESUPUESTO = $this->tienePresupuesto($f) ? ClientesController::codigoCliente($f->PRESUPUESTO) : null;
+        }
+
+        return view('solicitudes.list', ['solicitudes' => $filas, 'verComercial' => $comercial === 0]);
+    }
+
     public function crear(Request $request)
     {
         $cliente = $request->input('cliente', '');

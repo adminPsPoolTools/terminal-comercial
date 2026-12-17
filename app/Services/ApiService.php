@@ -621,6 +621,18 @@ class ApiService
         return $this->getArray('obtenerAsuntosVisitaPorCodigo', ['codigo' => $codigo]);
     }
 
+    /**
+     * Solicitudes de presupuesto por comercial que las dio de alta (0 = todos) y fechas, con los datos
+     * de su presupuesto si lo tienen (buscarSolicitudesPresupuesto, ver docs/api-solicitudes.md).
+     * null = la API no responde o aún no tiene ese endpoint.
+     */
+    public function buscarSolicitudesPresupuesto(array $filtros): ?array
+    {
+        $res = $this->get('buscarSolicitudesPresupuesto', $filtros);
+
+        return $res === null ? null : $this->normalizeList($res);
+    }
+
     public function obtenerSiguienteCodigoSolicitud(): ?object
     {
         return $this->getItem('obtenerSiguienteCodigoSolicitudPresupuesto');
