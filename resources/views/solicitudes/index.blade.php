@@ -13,7 +13,7 @@
 
   {{-- Situación: por defecto, las que aún no tienen presupuesto --}}
   <div class="grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Situación de las solicitudes">
-    @foreach(['pendientes' => 'Pendientes', 'hechas' => 'Hechas', 'todas' => 'Todas'] as $clave => $texto)
+    @foreach(['pendientes' => 'Pendientes', 'hechas' => 'Realizadas', 'todas' => 'Todas'] as $clave => $texto)
       <button type="button" data-situacion="{{ $clave }}" aria-pressed="{{ $clave === 'pendientes' ? 'true' : 'false' }}"
               class="min-w-0 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-marca-500 aria-pressed:border-marca-700 aria-pressed:bg-marca-50 sm:p-4">
         <span class="block truncate text-[11px] font-semibold text-slate-500 sm:text-xs">{{ $texto }}</span>

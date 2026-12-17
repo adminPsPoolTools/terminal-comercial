@@ -1,57 +1,57 @@
-@if(empty($solicitudes))
-  <div class="empty-state">Sin solicitudes de presupuesto.</div>
-@else
+@php
+  $fecha = fn ($f) => ($t = strtotime((string) $f)) ? date('d/m/Y', $t) : ($f ?: '—');
+  $filas = collect($solicitudes ?? [])->filter(fn ($r) => ! is_null($r->CODIGO ?? null))->values();
+  $realizadas = $filas->filter(fn ($r) => $r->PRESUPUESTO)->count();
+@endphp
 <div id="ct-solicitudes">
-  <div class="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-slate-100 bg-white">
-    <div class="relative w-full sm:w-auto">
-      <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input type="text" class="tab-search form-input pl-8 py-1.5 text-xs w-full sm:w-52" placeholder="Buscar solicitudes...">
+  <div class="flex flex-wrap items-end justify-between gap-3 px-4 pt-3">
+    @if($filas->isNotEmpty())
+    <div class="w-full sm:w-auto">
+      <label for="sol-estado" class="form-label">Estado</label>
+      <select id="sol-estado" class="form-select sm:w-48">
+        <option value="pendiente" selected>Pendientes ({{ $filas->count() - $realizadas }})</option>
+        <option value="realizado">Realizadas ({{ $realizadas }})</option>
+        <option value="">Todas ({{ $filas->count() }})</option>
+      </select>
     </div>
-    <span class="tab-count text-xs text-slate-400"></span>
-    <a href="{{ route('solicitudes.crear', ['cliente' => $codigo ?? '']) }}" class="btn btn-sm btn-primary">+ Nueva solicitud</a>
-    <div class="ml-auto flex items-center gap-2 shrink-0">
-      <button class="btn-tab-prev btn btn-sm btn-secondary" disabled>‹ Ant.</button>
-      <span class="tab-page-info text-xs text-slate-500 w-14 text-center font-medium"></span>
-      <button class="btn-tab-next btn btn-sm btn-secondary">Sig. ›</button>
+    @endif
+    <a href="{{ route('solicitudes.crear', ['cliente' => $codigo ?? '']) }}" class="btn btn-primary min-h-[40px] w-full justify-center sm:w-auto">@include('partials.icon',['name'=>'plus']) Nueva solicitud</a>
+  </div>
+  @if($filas->isEmpty())
+    <x-vacio>Sin solicitudes de presupuesto.</x-vacio>
+  @else
+  {{-- Buscador, orden y páginas: public/js/tablas.js --}}
+  <div>
+    <div class="table-wrapper">
+      <table class="crm-table" data-paginar="10" data-filtrable>
+        <thead><tr><th>Código</th><th>Fecha</th><th>Hora</th><th>Carácter</th><th>Categoría</th><th>Presupuesto</th></tr></thead>
+        <tbody>
+          @foreach($filas as $row)
+          <tr data-estado="{{ $row->PRESUPUESTO ? 'realizado' : 'pendiente' }}">
+            <td><a href="{{ route('solicitudes.detalle', $row->CODIGO) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline">{{ $row->CODIGO }}</a></td>
+            <td class="whitespace-nowrap text-xs">{{ $fecha($row->FECHA ?? null) }}</td>
+            <td class="text-xs">{{ substr(trim((string) ($row->HORA ?? '')), 0, 5) ?: '—' }}</td>
+            <td class="text-xs">{{ $row->DESC_CARACTER ?? '—' }}</td>
+            <td class="text-xs">{{ $row->DESCRIPCIONCATEGORIA ?? '—' }}</td>
+            <td class="text-xs" data-orden="{{ $row->PRESUPUESTO }}">
+              @if($row->PRESUPUESTO)<a href="{{ route('presupuestos.detalle', $row->PRESUPUESTO) }}" class="inline-block py-2 font-mono font-semibold text-marca-700 hover:underline" title="Ver presupuesto {{ $row->PRESUPUESTO }}">{{ $row->PRESUPUESTO }}</a>@else<x-estado texto="Pendiente" />@endif
+            </td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
     </div>
   </div>
-  <div class="table-wrapper">
-    <table class="crm-table">
-      <thead>
-        <tr>
-          <th class="srt">Código <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Fecha <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Hora <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Carácter <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Presupuesto <span class="sa text-slate-300">↕</span></th>
-          <th class="srt">Categoría <span class="sa text-slate-300">↕</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach($solicitudes as $row)
-        <tr>
-          <td class="font-mono text-xs font-semibold">
-            <a href="{{ route('solicitudes.detalle', $row->CODIGO ?? 0) }}" class="text-marca-700 hover:underline">
-              {{ $row->CODIGO ?? '—' }}
-            </a>
-          </td>
-          <td class="text-xs">{{ $row->FECHA ?? '—' }}</td>
-          <td class="text-xs">{{ $row->HORA ?? '—' }}</td>
-          <td class="text-xs text-slate-500">{{ $row->DESC_CARACTER ?? '—' }}</td>
-          <td class="font-mono text-xs">
-            @if(!empty($row->PRESUPUESTO))
-              <a href="#" class="text-marca-700 hover:underline" title="Ver presupuesto {{ $row->PRESUPUESTO }}">
-                {{ $row->PRESUPUESTO }}
-              </a>
-            @else —
-            @endif
-          </td>
-          <td class="text-xs"><span class="badge badge-blue">{{ $row->DESCRIPCIONCATEGORIA ?? '—' }}</span></td>
-        </tr>
-        @endforeach
-      </tbody>
-    </table>
-  </div>
+  <script>
+  (function () {
+    var sel = document.getElementById('sol-estado'), tabla = document.querySelector('#ct-solicitudes table');
+    function filtrar() {
+      Array.prototype.forEach.call(tabla.tBodies[0].rows, function (tr) { tr.__fuera = !!sel.value && tr.dataset.estado !== sel.value; });
+      tabla.dispatchEvent(new CustomEvent('crm:filtrar'));
+    }
+    sel.addEventListener('change', filtrar);
+    CRM.tablas(); filtrar();
+  })();
+  </script>
+  @endif
 </div>
-<script>window.initCrmTable && window.initCrmTable('ct-solicitudes');</script>
-@endif

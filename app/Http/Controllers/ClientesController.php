@@ -256,10 +256,14 @@ class ClientesController extends Controller
         return view('clientes.tabs.incidencias', compact('incidencias'));
     }
 
-    public function tabSolicitudes(string $codigo, Request $request)
+    public function tabSolicitudes(string $codigo)
     {
-        $filtro      = $request->input('filtro', '');
-        $solicitudes = $this->api->obtenerSolicitudesPresupuestoCliente($codigo, $filtro);
+        // Todas: la pestaña filtra pendientes / realizadas en el navegador
+        $solicitudes = $this->api->obtenerSolicitudesPresupuestoCliente($codigo);
+        foreach ($solicitudes as $s) {
+            $s->PRESUPUESTO = SolicitudesController::presupuesto($s);
+        }
+
         return view('clientes.tabs.solicitudes', compact('solicitudes', 'codigo'));
     }
 

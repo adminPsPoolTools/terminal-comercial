@@ -61,7 +61,7 @@ class SolicitudesController extends Controller
 
         foreach ($filas as $f) {
             $f->CLIENTE     = ClientesController::codigoCliente($f->CLIENTE ?? '');
-            $f->PRESUPUESTO = $this->tienePresupuesto($f) ? ClientesController::codigoCliente($f->PRESUPUESTO) : null;
+            $f->PRESUPUESTO = self::presupuesto($f);
         }
 
         return view('solicitudes.list', ['solicitudes' => $filas, 'verComercial' => $comercial === 0]);
@@ -255,9 +255,15 @@ class SolicitudesController extends Controller
     /** Una solicitud con presupuesto hecho ya no se edita. */
     private function tienePresupuesto(object $solicitud): bool
     {
-        $p = trim((string) ($solicitud->PRESUPUESTO ?? ''));
+        return self::presupuesto($solicitud) !== null;
+    }
 
-        return $p !== '' && $p !== '0';
+    /** Número de presupuesto de una solicitud; null si está pendiente (campo vacío, 0 o sin ningún número). */
+    public static function presupuesto(object $solicitud): ?string
+    {
+        $p = ClientesController::codigoCliente($solicitud->PRESUPUESTO ?? '');
+
+        return preg_match('/[1-9]/', $p) ? $p : null;
     }
 
     private function reglasCampos(): array
