@@ -13,11 +13,6 @@
                value="{{ date('Y-01-01') }}">
       </div>
 
-      <div class="filter-group w-full sm:flex-1" style="min-width:160px">
-        <label class="form-label">Título</label>
-        <input id="inp-titulo" type="text" class="form-input" placeholder="Buscar por título...">
-      </div>
-
       <div class="filter-group w-full sm:w-auto sm:max-w-[16rem]">
         <label class="form-label">Estado</label>
         <select id="sel-estado" class="form-select" style="min-width:150px">
@@ -100,7 +95,7 @@
 <script>
 function buscar() {
   CRM.listado('#div-presupuestos', '{{ route("presupuestos.list") }}', {
-    fecha_desde: $('#inp-fecha').val(), titulo: $('#inp-titulo').val(),
+    fecha_desde: $('#inp-fecha').val(),
     estado: $('#sel-estado').val(), provincia: $('#sel-provincia').val(),
     poblacion: $('#sel-poblacion').val(), proyecto: $('#sel-proyecto').val(),
     caracter: $('#sel-caracter').val(), orden: $('#sel-orden').val(),

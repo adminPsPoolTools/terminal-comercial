@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 
 class GastosController extends Controller
 {
+    /** Archivos que cuentan como justificante del gasto (activan PAGADO = 'S'). */
+    private const JUSTIFICANTES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'pdf'];
+
     public function __construct(protected ApiService $api) {}
 
     public function index()
@@ -32,11 +35,18 @@ class GastosController extends Controller
             'comentario'     => $request->input('comentario', ''),
             'tipo_gasto'     => $request->input('tipo_gasto', '0'),
             'medio_cobro'    => $request->input('medio_cobro', '0'),
-            // La API traduce pagado "1" → 'S' y cualquier otro valor → 'N' ("0" = todos)
-            'pagado'         => $request->input('pagado', '0'),
+            'pagado'         => '0',   // todos: el filtro de documento se aplica aquí debajo
         ];
 
-        $gastos = $this->api->obtenerGastos($filtros);
+        $gastos = $this->api->obtenerGastos($filtros, $request->boolean('refrescar'));
+        foreach ($gastos as $g) {
+            $g->conDocumento = self::conDocumento($g);
+        }
+        $documento = $request->input('documento');
+        if (in_array($documento, ['S', 'N'], true)) {
+            $gastos = array_values(array_filter($gastos, fn ($g) => $g->conDocumento === ($documento === 'S')));
+        }
+
         return view('gastos.list', compact('gastos', 'comercial'));
     }
 
@@ -67,7 +77,6 @@ class GastosController extends Controller
             'mediocobro' => ['required'],
             'importe'    => ['required', 'regex:/^\d{1,7}([.,]\d{1,2})?$/'],
             'comentario' => ['nullable', 'string', 'max:250'],
-            'pagado'     => ['nullable', 'in:S,N'],
             // Fotos (se previsualizan) y documentos (se descargan)
             'ticket'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,heic,heif,pdf,doc,docx,xls,xlsx,odt,ods,txt', 'max:10240'],
         ], [
@@ -77,6 +86,8 @@ class GastosController extends Controller
         ]);
 
         $comercial = (int) session('comercial_id');
+        // PAGADO es un check interno: 'S' = el gasto tiene su justificante (foto o PDF) subido.
+        // No lo marca el usuario: se activa más abajo, cuando la subida ha terminado bien.
         $pagado = 'N';
 
         if ($codigo !== null) {
@@ -84,14 +95,15 @@ class GastosController extends Controller
             abort_if(! $actual || ! isset($actual->CODIGO), 404, 'Gasto no encontrado.');
             abort_unless($this->puedeVer($actual), 403, 'Este gasto no es tuyo.');
             $comercial = (int) ($actual->VENDEDOR ?? $comercial);   // el gasto sigue siendo de su comercial
+            // Nunca se desactiva aquí; si ya tenía foto o PDF de antes, se pone al día
             $pagado = ($actual->PAGADO ?? 'N') === 'S' ? 'S' : 'N';
-        }
-        // El comercial decide si el gasto está pagado (check de la ficha)
-        if (isset($datos['pagado'])) {
-            $pagado = $datos['pagado'];
+            if ($pagado === 'N') {
+                $archivos = $this->api->archivosDe("gastos/{$codigo}", (array) ($actual->imagenes ?? []));
+                $pagado = collect($archivos)->contains(fn ($a) => in_array($a->extension, self::JUSTIFICANTES, true)) ? 'S' : 'N';
+            }
         }
 
-        $guardado = $this->api->guardarGasto([
+        $campos = [
             'codigo'     => $codigo ?? 0,
             'gasto'      => $datos['gasto'],
             'mediocobro' => $datos['mediocobro'],
@@ -100,12 +112,14 @@ class GastosController extends Controller
             'importe'    => str_replace(',', '.', $datos['importe']),
             'vendedor'   => $comercial,
             'pagado'     => $pagado,
-        ]);
+        ];
+        $guardado = $this->api->guardarGasto($campos);
 
         if (! $guardado) {
             return back()->withInput()->with('error', 'No se pudo guardar el gasto. Inténtalo de nuevo.');
         }
 
+        $this->api->olvidarGastos();
         $mensaje = $codigo === null ? "Gasto {$guardado} creado." : "Gasto {$guardado} guardado.";
 
         if ($request->hasFile('ticket')) {
@@ -118,7 +132,18 @@ class GastosController extends Controller
                     ->with('error', "{$mensaje} Pero no se pudo subir el ticket: vuelve a adjuntarlo.");
             }
             $mensaje .= ' Archivo adjuntado.';
+
+            // Subida correcta de una foto o un PDF → se activa el check interno
+            if ($pagado !== 'S' && in_array($ext, self::JUSTIFICANTES, true)
+                && ! $this->api->guardarGasto(['codigo' => $guardado, 'pagado' => 'S'] + $campos)) {
+                $this->api->olvidarGastos();
+
+                return redirect()->route('gastos.detalle', $guardado)
+                    ->with('error', "{$mensaje} Pero no se pudo marcar como «con documento»: pulsa «Guardar cambios» para reintentarlo.");
+            }
         }
+
+        $this->api->olvidarGastos();   // ya con el ticket subido
 
         return redirect()->route('gastos.detalle', $guardado)->with('ok', $mensaje);
     }
@@ -132,6 +157,12 @@ class GastosController extends Controller
             'mediosCobro' => $this->api->obtenerMediosCobro(),
             'esAdmin'     => $this->esAdmin(),
         ]);
+    }
+
+    /** Check interno activado o, en gastos anteriores a él, que la API diga que hay archivos. */
+    private static function conDocumento(object $gasto): bool
+    {
+        return ($gasto->PAGADO ?? 'N') === 'S' || ! empty($gasto->tieneArchivos);
     }
 
     private function esAdmin(): bool

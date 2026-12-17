@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class ApiService
@@ -212,9 +213,13 @@ class ApiService
         return $this->getArray('buscarExpedientes', $filtros);
     }
 
-    public function obtenerGastos(array $filtros): array
+    /** $refrescar: ignora lo guardado y vuelve a preguntar a la API. */
+    public function obtenerGastos(array $filtros, bool $refrescar = false): array
     {
-        return $this->getArray('buscarGastos', $filtros);
+        // La API copia las fotos de cada gasto desde la carpeta compartida antes de responder (muy
+        // lento, ver docs/api-gastos-lento.md): se guarda 5 min y se descarta al guardar un gasto.
+        return $this->recordado('gastos:' . Cache::get('gastos_version', 0) . ':' . md5(json_encode($filtros)), 300,
+            fn () => $this->getArray('buscarGastos', $filtros), $refrescar);
     }
 
     /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs públicas). */
@@ -345,14 +350,37 @@ class ApiService
         return false;
     }
 
+    /** Tras guardar un gasto o su ticket: los listados guardados dejan de valer. */
+    public function olvidarGastos(): void
+    {
+        Cache::forever('gastos_version', (string) microtime(true));
+    }
+
+    /** Guarda en caché una lista de la API. Las vacías no se guardan: pueden ser un fallo de conexión. */
+    protected function recordado(string $clave, int $segundos, callable $pedir, bool $refrescar = false): array
+    {
+        $clave = 'api:' . $clave;
+        if (! $refrescar && is_array($guardado = Cache::get($clave))) {
+            return $guardado;
+        }
+        $lista = $pedir();
+        if ($lista) {
+            Cache::put($clave, $lista, $segundos);
+        } else {
+            Cache::forget($clave);
+        }
+
+        return $lista;
+    }
+
     public function obtenerTiposGasto(): array
     {
-        return $this->getArray('obtenerTiposGasto');
+        return $this->recordado('tipos_gasto', 43200, fn () => $this->getArray('obtenerTiposGasto'));
     }
 
     public function obtenerMediosCobro(): array
     {
-        return $this->getArray('obtenerTiposMediosCobro');
+        return $this->recordado('medios_cobro', 43200, fn () => $this->getArray('obtenerTiposMediosCobro'));
     }
 
     public function buscarPedidos(array $filtros): array

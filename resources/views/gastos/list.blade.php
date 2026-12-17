@@ -15,7 +15,7 @@
 {{-- Móvil: tarjetas (toda la tarjeta abre el gasto) --}}
 <ul class="md:hidden divide-y divide-slate-100">
   @foreach($filas as $row)
-    @php $codigo = trim((string) $row->CODIGO); $pagado = ($row->PAGADO ?? 'N') === 'S'; @endphp
+    @php $codigo = trim((string) $row->CODIGO); @endphp
     <li class="relative px-4 py-3 active:bg-marca-50">
       <div class="flex items-start gap-3">
         <div class="flex-1 min-w-0">
@@ -25,12 +25,11 @@
             <span class="font-mono font-semibold text-marca-700">#{{ $codigo }}</span>
             <span>{{ $fecha($row->FECHA ?? null) }}</span>
             <span>{{ $row->MEDIOCOBRO ?? '' }}</span>
-            @if(! empty($row->tieneArchivos))<span title="Tiene ticket">📎</span>@endif
           </div>
         </div>
         <div class="shrink-0 text-right">
           <div class="font-mono font-semibold text-slate-900">{{ $euros($row->IMPORTE ?? 0) }}</div>
-          <x-estado :texto="$pagado ? 'Pagado' : 'Pendiente'" class="mt-1" />
+          <x-estado :texto="$row->conDocumento ? '📎 Con documento' : 'Sin documento'" :color="$row->conDocumento ? 'green' : 'yellow'" class="mt-1" />
         </div>
       </div>
     </li>
@@ -40,17 +39,17 @@
 {{-- Tablet y escritorio: tabla --}}
 <div class="hidden md:block table-wrapper rounded-xl">
   <table class="crm-table">
-    <thead><tr><th>Código</th><th>Fecha</th><th>Tipo</th><th>Comentario</th><th>Medio de pago</th><th>Pagado</th><th class="td-right">Importe</th></tr></thead>
+    <thead><tr><th>Código</th><th>Fecha</th><th>Tipo</th><th>Comentario</th><th>Medio de pago</th><th>Documento</th><th class="td-right">Importe</th></tr></thead>
     <tbody>
       @foreach($filas as $row)
-        @php $codigo = trim((string) $row->CODIGO); $pagado = ($row->PAGADO ?? 'N') === 'S'; @endphp
+        @php $codigo = trim((string) $row->CODIGO); @endphp
         <tr>
-          <td><a href="{{ route('gastos.detalle', $codigo) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline" title="Ver gasto {{ $codigo }}">{{ $codigo }}</a>@if(! empty($row->tieneArchivos)) <span title="Tiene ticket">📎</span>@endif</td>
+          <td><a href="{{ route('gastos.detalle', $codigo) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline" title="Ver gasto {{ $codigo }}">{{ $codigo }}</a></td>
           <td class="text-xs whitespace-nowrap">{{ $fecha($row->FECHA ?? null) }}</td>
           <td class="text-xs text-slate-500">{{ $row->GASTO ?? '—' }}</td>
           <td class="text-sm"><span class="block max-w-[20rem] truncate" title="{{ $row->COMENTARIO ?? '' }}">{{ $row->COMENTARIO ?? '—' }}</span></td>
           <td class="text-xs">{{ $row->MEDIOCOBRO ?? '—' }}</td>
-          <td><x-estado :texto="$pagado ? 'Sí' : 'No'" :color="$pagado ? 'green' : 'yellow'" /></td>
+          <td><x-estado :texto="$row->conDocumento ? '📎 Sí' : 'No'" :color="$row->conDocumento ? 'green' : 'yellow'" /></td>
           <td class="td-right font-mono text-sm font-semibold whitespace-nowrap">{{ $euros($row->IMPORTE ?? 0) }}</td>
         </tr>
       @endforeach

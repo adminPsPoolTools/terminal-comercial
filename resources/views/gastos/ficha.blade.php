@@ -3,7 +3,8 @@
 @php
   $nuevo  = $gasto === null;
   $codigo = $nuevo ? null : trim((string) $gasto->CODIGO);
-  $pagado = ! $nuevo && ($gasto->PAGADO ?? 'N') === 'S';
+  // PAGADO = check interno que se activa al subir una foto o un PDF (ver GastosController::guardar)
+  $conDocumento = ! $nuevo && (($gasto->PAGADO ?? 'N') === 'S' || count($archivos) > 0);
   $fecha  = old('fecha', ! $nuevo && ! empty($gasto->FECHA) && strtotime($gasto->FECHA) ? date('Y-m-d', strtotime($gasto->FECHA)) : date('Y-m-d'));
   $importe = old('importe', ! $nuevo && isset($gasto->IMPORTE) ? number_format((float) $gasto->IMPORTE, 2, ',', '') : '');
 @endphp
@@ -16,7 +17,7 @@
   <x-cabecera-ficha :titulo="$nuevo ? 'Nuevo gasto' : 'Gasto ' . $codigo"
                     :subtitulo="$nuevo ? 'Registra un gasto y adjunta la foto del ticket.' : null"
                     :volver="route('gastos.index')">
-    @unless($nuevo)<x-estado :texto="$pagado ? 'Pagado' : 'Pendiente de pago'" />@endunless
+    @unless($nuevo)<x-estado :texto="$conDocumento ? 'Con documento' : 'Sin documento'" :color="$conDocumento ? 'green' : 'yellow'" />@endunless
   </x-cabecera-ficha>
 
   @if(session('ok'))
@@ -69,22 +70,6 @@
           <textarea id="comentario" name="comentario" rows="3" maxlength="250" class="form-input"
                     placeholder="Cliente, motivo, kilómetros…">{{ old('comentario', $gasto->COMENTARIO ?? '') }}</textarea>
           <p class="mt-1 text-xs text-slate-400">Las tildes y la ñ se guardan sin acento (limitación de Gesplanet).</p>
-        </div>
-        {{-- Pagado: check que marca el propio comercial --}}
-        @php $marcado = old('pagado', $pagado ? 'S' : 'N') === 'S'; @endphp
-        <div class="sm:col-span-2">
-          <input type="hidden" name="pagado" value="N">
-          <label for="pagado"
-                 class="flex min-h-[52px] items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors
-                        cursor-pointer
-                        has-[:checked]:border-green-500 has-[:checked]:bg-green-50 border-slate-200 bg-white">
-            <input id="pagado" type="checkbox" name="pagado" value="S" @checked($marcado) 
-                   class="h-6 w-6 shrink-0 rounded accent-green-600">
-            <span class="flex-1 min-w-0">
-              <span class="block font-head text-sm font-bold uppercase tracking-wide text-slate-800">Pagado</span>
-              <span class="block text-xs text-slate-500">Márcalo si el gasto ya está pagado.</span>
-            </span>
-          </label>
         </div>
       </div>
     </div>

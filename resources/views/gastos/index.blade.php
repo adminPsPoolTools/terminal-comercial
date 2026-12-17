@@ -26,16 +26,15 @@
         @foreach($mediosCobro as $m)<option value="{{ $m->CODIGO }}">{{ $m->DESCRIPCION }}</option>@endforeach
       </select>
     </x-filtro>
-    <x-filtro label="Pagado" for="sel-pagado">
-      {{-- La API entiende "1" = pagado y cualquier otro valor = no pagado ("0" = todos) --}}
-      <select id="sel-pagado" class="form-select">
-        <option value="0">Todos</option>
-        <option value="1">Sí</option>
-        <option value="2">No</option>
+    <x-filtro label="Documento" for="sel-documento">
+      <select id="sel-documento" class="form-select">
+        <option value="">Todos</option>
+        <option value="S">Con documento</option>
+        <option value="N">Sin documento</option>
       </select>
     </x-filtro>
     <div class="flex w-full sm:w-auto gap-2">
-      <button id="btn-buscar" type="button" onclick="buscar()" data-filtros-buscar class="btn btn-primary flex-1 sm:flex-none justify-center min-h-[40px]">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
+      <button id="btn-buscar" type="button" onclick="buscar(true)" data-filtros-buscar class="btn btn-primary flex-1 sm:flex-none justify-center min-h-[40px]">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
       <a href="{{ route('gastos.crear') }}" class="hidden lg:inline-flex btn btn-secondary justify-center min-h-[40px]">@include('partials.icon',['name'=>'plus']) Nuevo gasto</a>
     </div>
   </x-filtros>
@@ -45,13 +44,15 @@
 @endsection
 @push('scripts')
 <script>
-function buscar(){
-  var btn=document.getElementById('btn-buscar'); btn.disabled=true;
-  $('#div-gastos').html(CRM.cargando());
-  $.get('{{ route("gastos.list") }}',{fecha_desde:$('#inp-desde').val(),fecha_hasta:$('#inp-hasta').val(),comentario:$('#inp-comentario').val(),tipo_gasto:$('#sel-tipo').val(),medio_cobro:$('#sel-medio').val(),pagado:$('#sel-pagado').val()},function(html){$('#div-gastos').html(html);btn.disabled=false;})
-   .fail(function(){$('#div-gastos').html('<div class="empty-state">Error al cargar gastos. Inténtalo de nuevo.</div>');btn.disabled=false;});
+// refrescar = true: vuelve a preguntar a la API en vez de usar lo guardado hace unos minutos
+function buscar(refrescar) {
+  CRM.listado('#div-gastos', '{{ route("gastos.list") }}', {
+    fecha_desde: $('#inp-desde').val(), fecha_hasta: $('#inp-hasta').val(), comentario: $('#inp-comentario').val(),
+    tipo_gasto: $('#sel-tipo').val(), medio_cobro: $('#sel-medio').val(), documento: $('#sel-documento').val(),
+    refrescar: refrescar === true ? 1 : 0
+  }, 'Error al cargar gastos. Inténtalo de nuevo.');
 }
-$('#filtros-gastos').on('keydown','input[type=text]',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('#btn-buscar').click(); } });
+CRM.autoFiltros('filtros-gastos', buscar);
 $(function(){buscar();});
 </script>
 @endpush
