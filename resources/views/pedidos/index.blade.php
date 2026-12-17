@@ -2,15 +2,9 @@
 @section('title','Pedidos') @section('page-title','Pedidos')
 @section('content')
 <div class="space-y-4">
-  <x-filtros id="filtros-pedidos">
+  <x-filtros id="filtros-pedidos" :plegable="false">
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Fecha desde</label><input id="inp-fecha" type="date" class="form-input" value="{{ date('Y-01-01') }}" style="min-width:140px"></div>
-      <div class="filter-group w-full sm:flex-1" style="min-width:160px"><label class="form-label">Título</label><input id="inp-titulo" type="text" class="form-input" placeholder="Buscar..."></div>
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Estado</label>
-        <select id="sel-estado" class="form-select" style="min-width:140px">
-          <option value="">Todos</option>
-          @foreach($estados as $e)<option value="{{ trim($e->ESTADO ?? '') }}">{{ $e->ESTADO ?? '' }}</option>@endforeach
-        </select></div>
-      <div class="filter-group w-full sm:w-auto"><label class="form-label">Servido</label>
+      <div class="filter-group w-full sm:w-auto"><label class="form-label" for="sel-servido">Servido</label>
         <select id="sel-servido" class="form-select" style="min-width:170px">
           <option value="">Todos</option>
           <option value="1" selected>Servido nada + parcial</option>
@@ -25,7 +19,20 @@
 @endsection
 @push('scripts')
 <script>
-function buscar(){var btn=document.getElementById('btn-buscar');btn.disabled=true;$('#div-pedidos').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');$.get('{{ route("pedidos.list") }}',{fecha_desde:$('#inp-fecha').val(),titulo:$('#inp-titulo').val(),estado:$('#sel-estado').val(),estado_servido:$('#sel-servido').val()},function(html){$('#div-pedidos').html(html);btn.disabled=false;}).fail(function(){$('#div-pedidos').html('<div class="empty-state">Error al cargar pedidos. Inténtalo de nuevo.</div>');btn.disabled=false;});}
+var peticion = null;
+function buscar() {
+  if (peticion) peticion.abort();   // si se cambia el filtro deprisa, solo cuenta la última búsqueda
+  var btn = document.getElementById('btn-buscar');
+  btn.disabled = true;
+  $('#div-pedidos').html(CRM.cargando());
+  var esta = peticion = $.get('{{ route("pedidos.list") }}', { fecha_desde: $('#inp-fecha').val(), estado_servido: $('#sel-servido').val() })
+    .done(function (html) { $('#div-pedidos').html(html); })
+    .fail(function (x, motivo) {
+      if (motivo !== 'abort') $('#div-pedidos').html('<div class="empty-state">Error al cargar pedidos. Inténtalo de nuevo.</div>');
+    })
+    .always(function () { if (peticion === esta) { peticion = null; btn.disabled = false; } });
+}
+$('#sel-servido').on('change', buscar);
 $(function(){buscar();});
 </script>
 @endpush

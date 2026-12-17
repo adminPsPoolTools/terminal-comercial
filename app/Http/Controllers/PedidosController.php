@@ -11,10 +11,7 @@ class PedidosController extends Controller
 
     public function index()
     {
-        $comercial = session('comercial_id');
-        $estados   = $this->api->obtenerEstadosPedido();
-
-        return view('pedidos.index', compact('comercial', 'estados'));
+        return view('pedidos.index');
     }
 
     public function detalle(string $codigo)

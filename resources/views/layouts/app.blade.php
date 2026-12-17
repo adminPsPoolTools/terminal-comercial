@@ -243,7 +243,8 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-filtros-buscar]');
   if (b && window.innerWidth < 1024) {   // móvil y tablet
     var p = b.closest('[data-filtros]');
-    if (p) CRM.filtros(p.id, false);   // plegar para ver los resultados
+    // plegar para ver los resultados (solo si el panel tiene botón «Filtros» para volver a abrirlo)
+    if (p && document.querySelector('[data-toggle-filtros="' + p.id + '"]')) CRM.filtros(p.id, false);
   }
 });
 
