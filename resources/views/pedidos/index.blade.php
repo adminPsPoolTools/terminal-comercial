@@ -13,7 +13,7 @@
       <div class="filter-group w-full sm:w-auto"><label class="form-label">Servido</label>
         <select id="sel-servido" class="form-select" style="min-width:170px">
           <option value="">Todos</option>
-          <option value="1">Servido nada + parcial</option>
+          <option value="1" selected>Servido nada + parcial</option>
           <option value="2">Servido nada</option>
           <option value="3">Servido parcial</option>
           <option value="4">Servido total</option>
