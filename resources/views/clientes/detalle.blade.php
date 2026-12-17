@@ -147,7 +147,8 @@
   </div>
   @endif
 
-  {{-- Tabs --}}
+  {{-- Tabs. min-h-screen: la página no encoge al cambiar de pestaña, y así el navegador no salta hacia arriba --}}
+  <div class="min-h-screen">
   <div class="crm-card overflow-hidden">
     <div class="flex border-b border-slate-100 overflow-x-auto" id="tabs-nav">
       @foreach([
@@ -176,6 +177,7 @@
         <span class="spinner"></span> Cargando...
       </div>
     </div>
+  </div>
   </div>
 
 </div>
@@ -206,6 +208,7 @@ function tabUrl(tab) {
   return urls[tab] || null;
 }
 
+var cargaTab = null;
 function switchTab(btn) {
   document.querySelectorAll('.tab-btn').forEach(function(b) {
     b.classList.remove('text-marca-700','border-marca-700');
@@ -216,10 +219,11 @@ function switchTab(btn) {
 
   var url = tabUrl(btn.dataset.tab);
   if (!url) return;
+  if (cargaTab) cargaTab.abort();   // si se cambia deprisa, solo se pinta la última pestaña
 
   $('#tab-content').html('<div class="flex items-center justify-center gap-3 py-16 text-slate-400 text-sm"><span class="spinner"></span> Cargando...</div>');
-  $.get(url, function(html) { $('#tab-content').html(html); })
-   .fail(function() { $('#tab-content').html('<div class="empty-state">No disponible.</div>'); });
+  cargaTab = $.get(url, function(html) { $('#tab-content').html(html); })
+   .fail(function(x, motivo) { if (motivo !== 'abort') $('#tab-content').html('<div class="empty-state">No disponible.</div>'); });
 }
 
 $(function() {

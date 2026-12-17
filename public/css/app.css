@@ -247,6 +247,7 @@ button, a, label, select, summary { touch-action: manipulation; }   /* sin zoom 
   /* iOS amplía la página al tocar un campo con letra menor de 16px, y la deja ampliada:
      todo se sale de la pantalla. !important porque tailwind.css (text-xs, text-sm) va después. */
   input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  .selector-btn { font-size: 16px; }
   .form-input, .form-select { min-height: 42px; }
   .btn, .btn-sm { min-height: 40px; }
   #hamburger { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

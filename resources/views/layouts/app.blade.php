@@ -204,6 +204,8 @@
 <script src="{{ asset('js/jquery.min.js') }}"></script>
 {{-- Ordenar por columnas y buscador rápido en todas las tablas .crm-table (también las de AJAX) --}}
 <script src="{{ asset('js/tablas.js') }}?v={{ @filemtime(public_path('js/tablas.js')) }}" defer></script>
+{{-- Selectores con buscador: <select data-buscable> --}}
+<script src="{{ asset('js/selector.js') }}?v={{ @filemtime(public_path('js/selector.js')) }}" defer></script>
 
 {{-- ══ Global JS ═══════════════════════════════════════════════ --}}
 <script>
@@ -306,9 +308,13 @@ window.initCrmTable = function(cid) {
       $(this).find('.sa').text(i===sc ? (asc?'↑':'↓') : '↕');
     });
   }
+  function limpio(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   $search.on('input', function(){
-    var q = this.value.toLowerCase().trim();
-    filtered = q ? all.filter(function(r){ return $(r).text().toLowerCase().indexOf(q)!==-1; }) : all.slice();
+    var palabras = limpio(this.value).split(' ').filter(Boolean);
+    filtered = palabras.length ? all.filter(function(r){
+      if (r.__texto === undefined) r.__texto = limpio(r.textContent);
+      return palabras.every(function(p){ return r.__texto.indexOf(p) !== -1; });
+    }) : all.slice();
     page = 1; render();
   });
   $prev.on('click', function(){ if(page>1){page--;render();} });

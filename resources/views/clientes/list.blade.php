@@ -1,10 +1,6 @@
-@php $totalImp = 0; @endphp
-
 @if(empty($clientes))
   <div class="empty-state">Sin clientes para los filtros seleccionados.</div>
 @else
-
-@php foreach($clientes as $row) { if(!is_null($row->CODIGO ?? null)) $totalImp += $row->TIMPORTEBASE ?? 0; } @endphp
 
 <div id="ct-clientes">
   <div class="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-slate-100 bg-white">
@@ -27,7 +23,6 @@
           <th class="srt">Cliente <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Teléfono <span class="sa text-slate-300">↕</span></th>
           <th class="srt">Categoría <span class="sa text-slate-300">↕</span></th>
-          <th class="srt td-right">Importe <span class="sa text-slate-300">↕</span></th>
         </tr>
       </thead>
       <tbody>
@@ -40,18 +35,10 @@
             </td>
             <td class="text-xs text-slate-500">{{ $row->TELEFONOFIJO ?? '' }}{{ $row->TELEFONOFIJO && $row->TELEFONOMOVIL ? ' · ' : '' }}{{ $row->TELEFONOMOVIL ?? '' }}</td>
             <td class="text-xs"><span class="badge badge-blue">{{ $row->DESCRIPCIONCATEGORIA ?? '—' }}</span></td>
-            <td class="td-right font-mono text-sm">{{ number_format($row->TIMPORTEBASE ?? 0, 2, ',', '.') }}€</td>
           </tr>
           @endif
         @endforeach
       </tbody>
-      <tfoot>
-        <tr class="total-row">
-          <td colspan="3"></td>
-          <td class="font-semibold text-xs text-slate-600 text-right pr-2">Total</td>
-          <td class="td-right font-mono font-bold">{{ number_format($totalImp, 2, ',', '.') }}€</td>
-        </tr>
-      </tfoot>
     </table>
   </div>
 </div>
