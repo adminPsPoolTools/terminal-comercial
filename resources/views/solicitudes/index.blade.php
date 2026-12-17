@@ -37,7 +37,7 @@
       </x-filtro>
     @endif
     {{-- Estos se rellenan con lo que hay en el listado y filtran sin recargar --}}
-    @foreach(['cliente' => ['Cliente', 'Todos'], 'caracter' => ['Carácter', 'Todos'], 'categoria' => ['Categoría', 'Todas'], 'estado' => ['Estado del presupuesto', 'Todos']] as $campo => [$texto, $todos])
+    @foreach(['cliente' => ['Cliente', 'Todos'], 'caracter' => ['Carácter', 'Todos'], 'categoria' => ['Categoría', 'Todas']] as $campo => [$texto, $todos])
       <x-filtro :label="$texto" for="sel-{{ $campo }}">
         <select id="sel-{{ $campo }}" data-campo="{{ $campo }}" class="form-select" data-buscable><option value="">{{ $todos }}</option></select>
       </x-filtro>
@@ -92,12 +92,10 @@ var Solicitudes = (function () {
 
   $campos.on('change', function (e) {
     e.stopPropagation();                       // no hace falta volver a pedir el listado
-    if (this.dataset.campo === 'estado' && this.value && situacion === 'pendientes') situacion = 'hechas';
     filtrar();
   });
   $('[data-situacion]').on('click', function () {
     situacion = this.dataset.situacion;
-    if (situacion === 'pendientes') $('#sel-estado').val('')[0].dispatchEvent(new Event('change'));   // las pendientes no tienen estado
     filtrar();
   });
   $('#btn-limpiar').on('click', function () {
