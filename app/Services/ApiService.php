@@ -633,13 +633,26 @@ class ApiService
     /**
      * Solicitudes de presupuesto por comercial que las dio de alta (0 = todos) y fechas, con los datos
      * de su presupuesto si lo tienen (buscarSolicitudesPresupuesto, ver docs/api-solicitudes.md).
-     * null = la API no responde o aún no tiene ese endpoint.
+     * Devuelve [filas, null] o, si la API falla, [null, motivo para mostrar en pantalla].
      */
-    public function buscarSolicitudesPresupuesto(array $filtros): ?array
+    public function buscarSolicitudesPresupuesto(array $filtros): array
     {
-        $res = $this->get('buscarSolicitudesPresupuesto', $filtros);
+        $r = $this->performRequest('GET', $this->makeApiUrl('buscarSolicitudesPresupuesto'), $filtros);
+        if ($r['ok'] && $r['decoded'] !== null) {
+            return [$this->normalizeList($r['decoded']), null];
+        }
 
-        return $res === null ? null : $this->normalizeList($res);
+        $estados = array_column($r['attempts'] ?? [], 'status');
+        $cuerpo = json_decode((string) $r['body']);
+        $mensaje = is_object($cuerpo) ? (string) ($cuerpo->message ?? '') : '';
+        $mensaje = trim(preg_split('/\((?:SQL|Connection):/', $mensaje)[0]);   // sin la consulta entera
+
+        return [null, match (true) {
+            in_array(404, $estados) || $r['status'] === 404 => 'La API no tiene la ruta «buscarSolicitudesPresupuesto» (404).',
+            $r['ok']            => 'La API ha contestado, pero sin datos válidos.',
+            $r['status'] === 0  => 'No hay conexión con la API o ha tardado demasiado.',
+            default             => "La API ha dado un error ({$r['status']})." . ($mensaje !== '' ? ' ' . mb_substr($mensaje, 0, 300) : ''),
+        }];
     }
 
     public function obtenerSiguienteCodigoSolicitud(): ?object

@@ -50,12 +50,14 @@ class SolicitudesController extends Controller
     public function list(Request $request)
     {
         $comercial = $this->usuarioConsultado($request->input('comercial'));
-        $filas = $this->api->buscarSolicitudesPresupuesto([
+        [$filas, $fallo] = $this->api->buscarSolicitudesPresupuesto([
             'comercial'   => $comercial,      // 0 = todos (solo administradores, ver usuarioConsultado)
             'fecha_desde' => $this->fechaApi($request->input('fecha_desde'), date('Y') . '-01-01'),
             'fecha_hasta' => $this->fechaApi($request->input('fecha_hasta'), '2099-12-31'),
         ]);
-        abort_if($filas === null, 502);
+        if ($fallo) {
+            return view('solicitudes.fallo', compact('fallo'));
+        }
 
         foreach ($filas as $f) {
             $f->CLIENTE     = ClientesController::codigoCliente($f->CLIENTE ?? '');
