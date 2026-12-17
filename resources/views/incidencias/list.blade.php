@@ -8,7 +8,7 @@
   <x-vacio>Sin incidencias para los filtros seleccionados.</x-vacio>
 @else
 {{-- Buscador, orden y páginas: initCrmTable (layouts/app.blade.php) --}}
-<div id="ct-incidencias-sat" data-por-pagina="20">
+<div id="ct-incidencias-sat">
   <div class="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-slate-100">
     <div class="relative w-full sm:w-auto">
       <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>

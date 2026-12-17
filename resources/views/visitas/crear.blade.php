@@ -35,9 +35,9 @@
         <div>
           <label class="form-label">Tipo</label>
           <select name="tipo" class="form-select">
-            <option value="0">Telefónica</option>
-            <option value="1">Directa</option>
-            <option value="2">Correo</option>
+            @foreach(['0' => 'Telefónica', '1' => 'Directa', '2' => 'Correo'] as $v => $t)
+              <option value="{{ $v }}" @selected((string) old('tipo', '1') === (string) $v)>{{ $t }}</option>
+            @endforeach
           </select>
         </div>
         <div>
@@ -55,32 +55,32 @@
       <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Motivo y contacto</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="form-label">Motivo</label>
-          <select name="motivo" class="form-select">
+          <label class="form-label" for="sel-motivo">Motivo</label>
+          <select id="sel-motivo" name="motivo" data-buscable class="form-select">
             <option value="">— Sin motivo —</option>
             @foreach($motivos as $m)
-              <option value="{{ $m->CODIGO ?? '' }}">{{ $m->DESCRIPCION_MOTIVO ?? $m->CODIGO ?? '' }}</option>
+              <option value="{{ $m->CODIGO ?? '' }}" @selected(old('motivo') !== null && (string) old('motivo') === (string) ($m->CODIGO ?? ''))>{{ $m->DESCRIPCION_MOTIVO ?? $m->CODIGO ?? '' }}</option>
             @endforeach
           </select>
         </div>
         @if(!empty($contactos))
         <div>
-          <label class="form-label">Contacto</label>
-          <select name="contacto" class="form-select">
+          <label class="form-label" for="sel-contacto">Contacto</label>
+          <select id="sel-contacto" name="contacto" data-buscable class="form-select">
             <option value="">— Sin contacto —</option>
             @foreach($contactos as $c)
-              <option value="{{ $c->CODIGO ?? $c->CONTACTO ?? '' }}">{{ $c->NOMBRE ?? $c->CONTACTO ?? '—' }}</option>
+              <option value="{{ $c->CODIGO ?? $c->CONTACTO ?? '' }}" @selected(old('contacto') !== null && (string) old('contacto') === (string) ($c->CODIGO ?? $c->CONTACTO ?? ''))>{{ $c->NOMBRE ?? $c->CONTACTO ?? '—' }}</option>
             @endforeach
           </select>
         </div>
         @endif
         @if(!empty($direcciones))
         <div>
-          <label class="form-label">Delegación</label>
-          <select name="lineaDireccion" class="form-select">
+          <label class="form-label" for="sel-delegacion">Delegación</label>
+          <select id="sel-delegacion" name="lineaDireccion" data-buscable class="form-select">
             <option value="">— Principal —</option>
             @foreach($direcciones as $d)
-              <option value="{{ $d->LINEA ?? $d->CODIGO ?? '' }}">{{ $d->DESCRIPCION ?? $d->DIRECCION ?? '—' }}</option>
+              <option value="{{ $d->LINEA ?? $d->CODIGO ?? '' }}" @selected(old('lineaDireccion') !== null && (string) old('lineaDireccion') === (string) ($d->LINEA ?? $d->CODIGO ?? ''))>{{ $d->DESCRIPCION ?? $d->DIRECCION ?? '—' }}</option>
             @endforeach
           </select>
         </div>
@@ -92,32 +92,33 @@
       </div>
     </div>
 
-    {{-- Acciones --}}
-    @if(!empty($acciones))
+    {{-- Acciones y asuntos tratados: listas con buscador, se pueden elegir varias --}}
+    @if(!empty($acciones) || !empty($asuntos))
     <div class="crm-card p-5">
-      <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Acciones</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        @foreach($acciones as $a)
-          <label class="flex min-h-[40px] min-w-0 items-center gap-2 break-words text-sm text-slate-700 cursor-pointer lg:min-h-0">
-            <input type="checkbox" name="acciones[]" value="{{ $a->CODIGO ?? '' }}" class="h-5 w-5 shrink-0 rounded border-slate-300 lg:h-4 lg:w-4">
-            {{ $a->DESCRIPCION_ACCION ?? $a->CODIGO ?? '' }}
-          </label>
-        @endforeach
-      </div>
-    </div>
-    @endif
-
-    {{-- Asuntos tratados --}}
-    @if(!empty($asuntos))
-    <div class="crm-card p-5">
-      <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Asuntos tratados</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        @foreach($asuntos as $a)
-          <label class="flex min-h-[40px] min-w-0 items-center gap-2 break-words text-sm text-slate-700 cursor-pointer lg:min-h-0">
-            <input type="checkbox" name="asuntos[]" value="{{ $a->CODIGO ?? '' }}" class="h-5 w-5 shrink-0 rounded border-slate-300 lg:h-4 lg:w-4">
-            {{ $a->DESCRIPCION_ASUNTO ?? $a->CODIGO ?? '' }}
-          </label>
-        @endforeach
+      <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Acciones y asuntos tratados</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @if(!empty($acciones))
+        <div>
+          <label class="form-label" for="sel-acciones">Acciones</label>
+          <select id="sel-acciones" name="acciones[]" multiple data-buscable data-placeholder="Elegir acciones…" class="form-select">
+            @foreach($acciones as $a)
+              @continue(trim((string) ($a->CODIGO ?? '')) === '')
+              <option value="{{ $a->CODIGO }}" @selected(in_array((string) $a->CODIGO, (array) old('acciones', [])))>{{ $a->DESCRIPCION_ACCION ?? $a->CODIGO }}</option>
+            @endforeach
+          </select>
+        </div>
+        @endif
+        @if(!empty($asuntos))
+        <div>
+          <label class="form-label" for="sel-asuntos">Asuntos tratados</label>
+          <select id="sel-asuntos" name="asuntos[]" multiple data-buscable data-placeholder="Elegir asuntos…" class="form-select">
+            @foreach($asuntos as $a)
+              @continue(trim((string) ($a->CODIGO ?? '')) === '')
+              <option value="{{ $a->CODIGO }}" @selected(in_array((string) $a->CODIGO, (array) old('asuntos', [])))>{{ $a->DESCRIPCION_ASUNTO ?? $a->CODIGO }}</option>
+            @endforeach
+          </select>
+        </div>
+        @endif
       </div>
     </div>
     @endif
