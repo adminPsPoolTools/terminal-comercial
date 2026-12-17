@@ -16,22 +16,22 @@
 
   <div class="crm-card p-4 flex items-start gap-4">
     <p class="flex-1 min-w-0 text-sm text-slate-500">Rellena los datos de la nueva solicitud de presupuesto.</p>
-    @if($cliente)
-      <a href="{{ route('clientes.detalle', $cliente) }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
-    @endif
+    <a href="{{ $cliente ? route('clientes.detalle', $cliente) : route('solicitudes.index') }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
   </div>
 
   <form id="form-solicitud" method="POST" action="{{ route('solicitudes.store') }}" enctype="multipart/form-data" class="space-y-4">
     @csrf
-    <input type="hidden" name="cliente" value="{{ $cliente }}">
+    @if($cliente)
+      <input type="hidden" name="cliente" value="{{ $cliente }}">
+    @else
+      @include('solicitudes._cliente')
+    @endif
 
     @include('solicitudes._campos', ['s' => null])
     @include('solicitudes._archivos', ['archivos' => []])
 
     <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-      @if($cliente)
-        <a href="{{ route('clientes.detalle', $cliente) }}" class="btn btn-secondary justify-center min-h-[44px]">Cancelar</a>
-      @endif
+      <a href="{{ $cliente ? route('clientes.detalle', $cliente) : route('solicitudes.index') }}" class="btn btn-secondary justify-center min-h-[44px]">Cancelar</a>
       <button type="submit" id="btn-guardar" class="btn btn-primary justify-center min-h-[44px] sm:min-w-[10rem]">Guardar solicitud</button>
     </div>
   </form>
@@ -41,7 +41,8 @@
 
 @push('scripts')
 <script>
-document.getElementById('form-solicitud').addEventListener('submit', function () {
+document.getElementById('form-solicitud').addEventListener('submit', function (e) {
+  if (e.defaultPrevented) return;   // falta elegir el cliente (_cliente.blade.php)
   var b = document.getElementById('btn-guardar'); b.disabled = true; b.textContent = 'Guardando…';
 });
 </script>

@@ -121,6 +121,8 @@ Route::middleware('auth.comercial')->group(function () {
     // Solicitudes de presupuesto
     Route::get('/solicitudes',          [SolicitudesController::class, 'index'])->name('solicitudes.index');
     Route::get('/solicitudes/list',     [SolicitudesController::class, 'list'])->name('solicitudes.list');
+    Route::get('/solicitudes/clientes', [SolicitudesController::class, 'clientes'])->name('solicitudes.clientes');
+    Route::get('/solicitudes/correos',  [SolicitudesController::class, 'correos'])->name('solicitudes.correos');
     Route::get('/solicitudes/crear',    [SolicitudesController::class, 'crear'])->name('solicitudes.crear');
     Route::post('/solicitudes',         [SolicitudesController::class, 'store'])->name('solicitudes.store');
     Route::get('/solicitudes/{codigo}', [SolicitudesController::class, 'detalle'])->name('solicitudes.detalle');

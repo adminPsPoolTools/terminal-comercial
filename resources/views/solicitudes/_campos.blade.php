@@ -68,13 +68,11 @@
       <label for="sol-correo" class="form-label">Correo electrónico</label>
       <input id="sol-correo" type="email" name="correo" class="form-input" list="correos-list"
              value="{{ $v['correo'] }}" placeholder="correo@ejemplo.com">
-      @if(!empty($correos))
       <datalist id="correos-list">
-        @foreach($correos as $c)
+        @foreach($correos ?? [] as $c)
           @if(!empty($c->CORREO))<option value="{{ $c->CORREO }}">@endif
         @endforeach
       </datalist>
-      @endif
     </div>
     <div>
       <label for="sol-plantilla" class="form-label">Texto / Plantilla</label>

@@ -398,6 +398,15 @@ class ApiService
         return $this->getArray('obtenerListadoClientes', $filtros);
     }
 
+    /** Todos los clientes del comercial (el mismo listado de Clientes sin filtros), guardado 10 min para buscar rápido. */
+    public function clientesDelComercial(int $comercial): array
+    {
+        return $this->recordado("clientes:{$comercial}", 600, fn () => $this->buscarClientes([
+            'nombre_cliente' => '', 'categoria_cliente' => '', 'provincia' => '', 'poblacion' => '',
+            'comercial' => $comercial, 'fecha_desde_clientes' => '', 'fecha_alta' => '', 'fecha_visitado' => '',
+        ]));
+    }
+
     public function obtenerCliente(string $codigo): ?object
     {
         return $this->getItem('obtenerDetalleFichaCliente', ['cliente' => $codigo]);
@@ -680,6 +689,8 @@ class ApiService
 
     public function crearCliente(array $datos): ?object
     {
+        Cache::forget('api:clientes:' . (int) session('comercial_id'));   // que salga ya en el buscador de Nueva solicitud
+
         return $this->normalizeItem($this->post('crearActualizarCliente', $datos));
     }
 

@@ -5,6 +5,12 @@
 @section('content')
 <div class="space-y-4">
 
+  @if(session('success'))
+    <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">{{ session('success') }}</div>
+  @endif
+
+  <a href="{{ route('solicitudes.crear') }}" class="btn btn-primary w-full justify-center min-h-[44px] lg:hidden">@include('partials.icon',['name'=>'plus']) Nueva solicitud</a>
+
   {{-- Situación: por defecto, las que aún no tienen presupuesto --}}
   <div class="grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Situación de las solicitudes">
     @foreach(['pendientes' => 'Pendientes', 'hechas' => 'Hechas', 'todas' => 'Todas'] as $clave => $texto)
@@ -38,6 +44,7 @@
     @endforeach
     <button id="btn-limpiar" type="button" class="btn btn-secondary w-full sm:w-auto min-h-[40px] justify-center">Limpiar filtros</button>
     <button id="btn-buscar" type="button" data-filtros-buscar onclick="buscar()" class="btn btn-primary w-full sm:w-auto min-h-[40px] justify-center">@include('partials.icon',['name'=>'refresh']) Refrescar</button>
+    <a href="{{ route('solicitudes.crear') }}" class="hidden lg:inline-flex btn btn-secondary min-h-[40px]">@include('partials.icon',['name'=>'plus']) Nueva solicitud</a>
   </x-filtros>
 
   <div id="div-solicitudes" class="crm-card"><x-cargando /></div>

@@ -31,7 +31,7 @@ class SolicitudesController extends Controller
     ];
 
     private const CAMPOS = [
-        'fecha' => 'la fecha', 'hora' => 'la hora', 'proyecto' => 'el proyecto',
+        'cliente' => 'elegir el cliente', 'fecha' => 'la fecha', 'hora' => 'la hora', 'proyecto' => 'el proyecto',
         'caracter' => 'el carácter', 'categoria' => 'la categoría',
     ];
 
@@ -72,9 +72,48 @@ class SolicitudesController extends Controller
         return view('solicitudes.crear', array_merge(['cliente' => $cliente], $this->opciones($cliente)));
     }
 
+    /** Buscador de cliente de «Nueva solicitud» (JSON): por nombre, código o teléfono, entre los del comercial. */
+    public function clientes(Request $request)
+    {
+        $normal = fn ($s) => mb_strtolower(\Illuminate\Support\Str::ascii((string) $s));
+        $palabras = preg_split('/\s+/', $normal($request->query('q')), -1, PREG_SPLIT_NO_EMPTY);
+        $todos = collect($this->api->clientesDelComercial((int) session('comercial_id')))
+            ->filter(fn ($c) => ! is_null($c->CODIGO ?? null));
+        if ($todos->isEmpty()) {
+            return response()->json(['ok' => false], 502);
+        }
+
+        $hay = $palabras ? $todos->filter(function ($c) use ($normal, $palabras) {
+            $texto = $normal(implode(' ', [$c->CODIGO, $c->DESCRIPCION ?? '', $c->TELEFONOFIJO ?? '', $c->TELEFONOMOVIL ?? '']));
+            foreach ($palabras as $p) {
+                if (! str_contains($texto, $p)) return false;
+            }
+            return true;
+        }) : collect();
+
+        return response()->json([
+            'ok'       => true,
+            'total'    => $hay->count(),
+            'clientes' => $hay->take(20)->map(fn ($c) => [
+                'codigo' => ClientesController::codigoCliente($c->CODIGO),
+                'nombre' => trim((string) ($c->DESCRIPCION ?? '')),
+            ])->values(),
+        ]);
+    }
+
+    /** Correos conocidos del cliente elegido (JSON), para sugerirlos en el formulario. */
+    public function correos(Request $request)
+    {
+        $cliente = ClientesController::codigoCliente($request->query('cliente', ''));
+        abort_unless(ctype_digit($cliente), 404);
+
+        return response()->json(collect($this->api->obtenerCorreosCliente($cliente))
+            ->map(fn ($c) => trim((string) ($c->CORREO ?? '')))->filter()->unique()->values());
+    }
+
     public function store(Request $request)
     {
-        $request->validate($this->reglasCampos() + self::REGLAS_ARCHIVOS, self::MENSAJES, self::CAMPOS);
+        $request->validate(['cliente' => ['required']] + $this->reglasCampos() + self::REGLAS_ARCHIVOS, self::MENSAJES, self::CAMPOS);
 
         $comercial = (int) session('comercial_id');
         $cliente   = $request->input('cliente', '');
@@ -115,6 +154,11 @@ class SolicitudesController extends Controller
         if ($fallidos) {
             return redirect()->route('solicitudes.detalle', $nuevoCodigo)
                 ->with('error', "{$mensaje} Pero no se pudo subir: " . implode(', ', $fallidos) . '. Vuelve a adjuntarlo.');
+        }
+
+        // Desde la pantalla Solicitudes se vuelve a ella; desde la ficha del cliente, a la ficha
+        if ($request->input('origen') === 'solicitudes') {
+            return redirect()->route('solicitudes.index')->with('success', $mensaje);
         }
 
         return $cliente
