@@ -131,8 +131,8 @@
       @csrf
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="form-label">Estado</label>
-          <select name="estado" class="form-select">
+          <label class="form-label" for="sel-estado">Estado @if($estadoActual)<span class="font-normal normal-case tracking-normal text-slate-500">· actual: {{ $estadoActual }}</span>@endif</label>
+          <select id="sel-estado" name="estado" class="form-select">
             <option value="">— Sin cambio —</option>
             @foreach($estados as $est)
               @php $estVal = $est->ESTADO ?? $est->CODIGO ?? ''; @endphp
@@ -141,12 +141,9 @@
               </option>
             @endforeach
           </select>
-          @if($estadoActual)
-            <p class="text-xs text-slate-400 mt-1">Estado actual: <strong>{{ $estadoActual }}</strong></p>
-          @endif
         </div>
         <div class="flex items-end">
-          <button type="submit" class="btn btn-primary w-full sm:w-auto">Guardar cambios</button>
+          <button type="submit" class="btn btn-primary w-full justify-center sm:w-auto">Guardar cambios</button>
         </div>
       </div>
       <div>
