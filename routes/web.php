@@ -63,6 +63,7 @@ Route::middleware('auth.comercial')->group(function () {
     // Clientes
     Route::get('/clientes',                    [ClientesController::class, 'index'])->name('clientes.index');
     Route::get('/clientes/list',               [ClientesController::class, 'list'])->name('clientes.list');
+    Route::get('/clientes/buscar',             [ClientesController::class, 'buscarJson'])->name('clientes.buscar');
     Route::get('/clientes/crear',              [ClientesController::class, 'crear'])->name('clientes.crear');
     Route::post('/clientes',                   [ClientesController::class, 'store'])->name('clientes.store');
     Route::get('/clientes/{codigo}/editar',    [ClientesController::class, 'editar'])->name('clientes.editar');
@@ -114,6 +115,9 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/albaranes/{codigo}', [AlbaranesController::class, 'detalle'])->name('albaranes.detalle');
 
     // Visitas comerciales
+    Route::get('/visitas',          [VisitasController::class, 'index'])->name('visitas.index');
+    Route::get('/visitas/list',     [VisitasController::class, 'list'])->name('visitas.list');
+    Route::get('/visitas/datos-cliente', [VisitasController::class, 'datosCliente'])->name('visitas.datos-cliente');
     Route::get('/visitas/crear',    [VisitasController::class, 'crear'])->name('visitas.crear');
     Route::post('/visitas',         [VisitasController::class, 'store'])->name('visitas.store');
     Route::get('/visitas/{codigo}', [VisitasController::class, 'detalle'])->name('visitas.detalle');
@@ -121,7 +125,6 @@ Route::middleware('auth.comercial')->group(function () {
     // Solicitudes de presupuesto
     Route::get('/solicitudes',          [SolicitudesController::class, 'index'])->name('solicitudes.index');
     Route::get('/solicitudes/list',     [SolicitudesController::class, 'list'])->name('solicitudes.list');
-    Route::get('/solicitudes/clientes', [SolicitudesController::class, 'clientes'])->name('solicitudes.clientes');
     Route::get('/solicitudes/correos',  [SolicitudesController::class, 'correos'])->name('solicitudes.correos');
     Route::get('/solicitudes/crear',    [SolicitudesController::class, 'crear'])->name('solicitudes.crear');
     Route::post('/solicitudes',         [SolicitudesController::class, 'store'])->name('solicitudes.store');

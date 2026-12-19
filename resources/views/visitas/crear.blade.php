@@ -8,17 +8,22 @@
   @if(session('error'))
     <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 text-sm font-medium">{{ session('error') }}</div>
   @endif
+  @if($errors->any())
+    <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 text-sm">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
+  @endif
 
-  <div class="crm-card p-4 flex items-center justify-between">
-    <p class="text-sm text-slate-500">Rellena los datos de la nueva visita comercial.</p>
-    @if($cliente)
-      <a href="{{ route('clientes.detalle', $cliente) }}" class="btn btn-secondary btn-sm">← Volver al cliente</a>
-    @endif
+  <div class="crm-card p-4 flex items-start gap-4">
+    <p class="flex-1 min-w-0 text-sm text-slate-500">Rellena los datos de la nueva visita comercial.</p>
+    <a href="{{ $cliente ? route('clientes.detalle', $cliente) : route('visitas.index') }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
   </div>
 
-  <form method="POST" action="{{ route('visitas.store') }}" class="space-y-4">
+  <form id="form-visita" method="POST" action="{{ route('visitas.store') }}" class="space-y-4">
     @csrf
-    <input type="hidden" name="cliente" value="{{ $cliente }}">
+    @if($cliente)
+      <input type="hidden" name="cliente" value="{{ $cliente }}">
+    @else
+      @include('partials.elegir-cliente', ['form' => 'form-visita', 'origen' => 'visitas'])
+    @endif
 
     {{-- Fecha, hora, tipo, proyecto --}}
     <div class="crm-card p-5">
@@ -63,10 +68,10 @@
             @endforeach
           </select>
         </div>
-        @if(!empty($contactos))
+        @if(!empty($contactos) || ! $cliente)
         <div>
           <label class="form-label" for="sel-contacto">Contacto</label>
-          <select id="sel-contacto" name="contacto" data-buscable class="form-select">
+          <select id="sel-contacto" name="contacto" data-buscable data-vacio="Elige antes el cliente." class="form-select">
             <option value="">— Sin contacto —</option>
             @foreach($contactos as $c)
               <option value="{{ $c->CODIGO ?? $c->CONTACTO ?? '' }}" @selected(old('contacto') !== null && (string) old('contacto') === (string) ($c->CODIGO ?? $c->CONTACTO ?? ''))>{{ $c->NOMBRE ?? $c->CONTACTO ?? '—' }}</option>
@@ -74,10 +79,10 @@
           </select>
         </div>
         @endif
-        @if(!empty($direcciones))
+        @if(!empty($direcciones) || ! $cliente)
         <div>
           <label class="form-label" for="sel-delegacion">Delegación</label>
-          <select id="sel-delegacion" name="lineaDireccion" data-buscable class="form-select">
+          <select id="sel-delegacion" name="lineaDireccion" data-buscable data-vacio="Elige antes el cliente." class="form-select">
             <option value="">— Principal —</option>
             @foreach($direcciones as $d)
               <option value="{{ $d->LINEA ?? $d->CODIGO ?? '' }}" @selected(old('lineaDireccion') !== null && (string) old('lineaDireccion') === (string) ($d->LINEA ?? $d->CODIGO ?? ''))>{{ $d->DESCRIPCION ?? $d->DIRECCION ?? '—' }}</option>
@@ -129,13 +134,41 @@
       <textarea name="comentario" rows="4" class="form-input" placeholder="Comentario sobre la visita...">{{ old('comentario') }}</textarea>
     </div>
 
-    <div class="flex gap-3">
-      <button type="submit" class="btn btn-primary">Guardar visita</button>
-      @if($cliente)
-        <a href="{{ route('clientes.detalle', $cliente) }}" class="btn btn-secondary">Cancelar</a>
-      @endif
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+      <a href="{{ $cliente ? route('clientes.detalle', $cliente) : route('visitas.index') }}" class="btn btn-secondary justify-center min-h-[44px]">Cancelar</a>
+      <button type="submit" id="btn-guardar" class="btn btn-primary justify-center min-h-[44px] sm:min-w-[10rem]">Guardar visita</button>
     </div>
   </form>
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+  var form = document.getElementById('form-visita');
+  form.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;   // falta elegir el cliente (partials/elegir-cliente)
+    var b = document.getElementById('btn-guardar'); b.disabled = true; b.textContent = 'Guardando…';
+  });
+  // Cliente elegido en el buscador: se cargan sus contactos y delegaciones
+  var anteriores = { contacto: @json((string) old('contacto')), lineaDireccion: @json((string) old('lineaDireccion')) };
+  function rellenar(sel, opciones, vacio) {
+    if (!sel) return;
+    sel.textContent = '';
+    sel.appendChild(new Option(vacio, ''));
+    opciones.forEach(function (o) { sel.appendChild(new Option(o.texto, o.valor, false, o.valor === anteriores[sel.name])); });
+  }
+  form.addEventListener('cliente:elegido', function (e) {
+    var codigo = e.detail.codigo, c = document.getElementById('sel-contacto'), d = document.getElementById('sel-delegacion');
+    rellenar(c, [], '— Sin contacto —'); rellenar(d, [], '— Principal —');
+    if (!codigo) return;
+    $.getJSON('{{ route("visitas.datos-cliente") }}', { cliente: codigo }).done(function (r) {
+      if ($('#cli-codigo').val() !== codigo) return;
+      rellenar(c, r.contactos, '— Sin contacto —'); rellenar(d, r.direcciones, '— Principal —');
+      anteriores = {};
+    });
+  });
+})();
+</script>
+@endpush

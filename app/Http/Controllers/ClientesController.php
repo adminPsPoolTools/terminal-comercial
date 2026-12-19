@@ -53,6 +53,35 @@ class ClientesController extends Controller
         return view('clientes.list', compact('clientes', 'comercial'));
     }
 
+    /** Buscador de cliente de «Nueva solicitud» y «Nueva visita» (JSON): por nombre, código o teléfono, entre los del comercial. */
+    public function buscarJson(Request $request)
+    {
+        $normal = fn ($s) => mb_strtolower(\Illuminate\Support\Str::ascii((string) $s));
+        $palabras = preg_split('/\s+/', $normal($request->query('q')), -1, PREG_SPLIT_NO_EMPTY);
+        $todos = collect($this->api->clientesDelComercial((int) session('comercial_id')))
+            ->filter(fn ($c) => ! is_null($c->CODIGO ?? null));
+        if ($todos->isEmpty()) {
+            return response()->json(['ok' => false], 502);
+        }
+
+        $hay = $palabras ? $todos->filter(function ($c) use ($normal, $palabras) {
+            $texto = $normal(implode(' ', [$c->CODIGO, $c->DESCRIPCION ?? '', $c->TELEFONOFIJO ?? '', $c->TELEFONOMOVIL ?? '']));
+            foreach ($palabras as $p) {
+                if (! str_contains($texto, $p)) return false;
+            }
+            return true;
+        }) : collect();
+
+        return response()->json([
+            'ok'       => true,
+            'total'    => $hay->count(),
+            'clientes' => $hay->take(20)->map(fn ($c) => [
+                'codigo' => self::codigoCliente($c->CODIGO),
+                'nombre' => trim((string) ($c->DESCRIPCION ?? '')),
+            ])->values(),
+        ]);
+    }
+
     public function crear()
     {
         $categorias = $this->api->obtenerCategorias();

@@ -398,7 +398,7 @@ class ApiService
         return $this->getArray('obtenerListadoClientes', $filtros);
     }
 
-    /** Todos los clientes del comercial (el mismo listado de Clientes sin filtros), guardado 10 min para buscar rápido. */
+    /** Todos los clientes del comercial (el listado de Clientes sin filtros), guardado 10 min: buscador de «Nueva solicitud» y «Nueva visita». */
     public function clientesDelComercial(int $comercial): array
     {
         return $this->recordado("clientes:{$comercial}", 600, fn () => $this->buscarClientes([
@@ -637,7 +637,28 @@ class ApiService
      */
     public function buscarSolicitudesPresupuesto(array $filtros): array
     {
-        $r = $this->performRequest('GET', $this->makeApiUrl('buscarSolicitudesPresupuesto'), $filtros);
+        return $this->listaConMotivo('buscarSolicitudesPresupuesto', $filtros);
+    }
+
+    /**
+     * Visitas comerciales por comercial (0 = todos) y fechas (buscarVisitasComerciales, ver
+     * docs/api-visitas.md). Devuelve [filas, null] o [null, motivo del fallo].
+     */
+    public function buscarVisitasComerciales(array $filtros): array
+    {
+        return $this->listaConMotivo('buscarVisitasComerciales', $filtros);
+    }
+
+    /** Motivos de visita (CODIGO, DESCRIPCION_MOTIVO), guardados 12 h. */
+    public function motivosVisitasGuardados(): array
+    {
+        return $this->recordado('motivos-visitas', 43200, fn () => $this->obtenerMotivosVisitas());
+    }
+
+    /** Lista de un endpoint nuevo: [filas, null] o, si falla, [null, motivo para mostrar en pantalla]. */
+    protected function listaConMotivo(string $endpoint, array $filtros): array
+    {
+        $r = $this->performRequest('GET', $this->makeApiUrl($endpoint), $filtros);
         if ($r['ok'] && $r['decoded'] !== null) {
             return [$this->normalizeList($r['decoded']), null];
         }
@@ -648,7 +669,7 @@ class ApiService
         $mensaje = trim(preg_split('/\((?:SQL|Connection):/', $mensaje)[0]);   // sin la consulta entera
 
         return [null, match (true) {
-            in_array(404, $estados) || $r['status'] === 404 => 'La API no tiene la ruta «buscarSolicitudesPresupuesto» (404).',
+            in_array(404, $estados) || $r['status'] === 404 => "La API no tiene la ruta «{$endpoint}» (404).",
             $r['ok']            => 'La API ha contestado, pero sin datos válidos.',
             $r['status'] === 0  => 'No hay conexión con la API o ha tardado demasiado.',
             default             => "La API ha dado un error ({$r['status']})." . ($mensaje !== '' ? ' ' . mb_substr($mensaje, 0, 300) : ''),
@@ -702,7 +723,7 @@ class ApiService
 
     public function crearCliente(array $datos): ?object
     {
-        Cache::forget('api:clientes:' . (int) session('comercial_id'));   // que salga ya en el buscador de Nueva solicitud
+        Cache::forget('api:clientes:' . (int) session('comercial_id'));   // que salga ya en el buscador de clientes (ClientesController::buscarJson)
 
         return $this->normalizeItem($this->post('crearActualizarCliente', $datos));
     }

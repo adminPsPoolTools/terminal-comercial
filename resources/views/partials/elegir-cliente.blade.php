@@ -1,5 +1,10 @@
-{{-- Cliente de una solicitud nueva creada desde la pantalla Solicitudes: se busca y se elige uno. --}}
-<input type="hidden" name="origen" value="solicitudes">
+{{--
+  Buscador de cliente para formularios de alta sin cliente fijado (Nueva solicitud, Nueva visita).
+  @include('partials.elegir-cliente', ['form' => 'id-del-form', 'origen' => 'visitas'])
+  Al elegir o quitar cliente lanza en el formulario el evento «cliente:elegido» (detail.codigo, '' si se quita),
+  y no deja enviarlo sin cliente.
+--}}
+<input type="hidden" name="origen" value="{{ $origen }}">
 <input type="hidden" id="cli-codigo" name="cliente" value="{{ old('cliente') }}">
 <input type="hidden" id="cli-nombre" name="cliente_nombre" value="{{ old('cliente_nombre') }}">
 
@@ -25,6 +30,7 @@
 @push('scripts')
 <script>
 (function () {
+  var form = document.getElementById('{{ $form }}'), ultimo = null;
   var $q = $('#cli-buscar'), $lista = $('#cli-resultados'), $aviso = $('#cli-aviso'), espera = null, peticion = null;
   var AYUDA = 'Escribe al menos 2 letras.';
 
@@ -34,11 +40,8 @@
     $('#cli-elegido').toggleClass('hidden', !codigo).toggleClass('flex', !!codigo);
     $('#cli-elegido-nombre').text($('#cli-nombre').val() || 'Cliente ' + codigo);
     $('#cli-elegido-codigo').text('Código ' + codigo);
-    $('#correos-list').empty();
-    if (codigo) $.getJSON('{{ route("solicitudes.correos") }}', { cliente: codigo }).done(function (correos) {
-      if ($('#cli-codigo').val() !== codigo) return;
-      correos.forEach(function (c) { $('<option>').val(c).appendTo('#correos-list'); });
-    });
+    if (codigo !== ultimo) form.dispatchEvent(new CustomEvent('cliente:elegido', { detail: { codigo: codigo } }));
+    ultimo = codigo;
   }
   function elegir(c) { $('#cli-codigo').val(c.codigo); $('#cli-nombre').val(c.nombre); mostrar(); }
   function avisar(texto, error) { $aviso.text(texto).toggleClass('text-red-600', !!error).toggleClass('text-slate-500', !error); }
@@ -49,7 +52,7 @@
     $lista.empty();
     if (q.length < 2) { avisar(AYUDA); return; }
     avisar('Buscando…');
-    var esta = peticion = $.getJSON('{{ route("solicitudes.clientes") }}', { q: q });
+    var esta = peticion = $.getJSON('{{ route("clientes.buscar") }}', { q: q });
     esta.done(function (r) {
       avisar(!r.total ? 'Ningún cliente coincide.' : r.total > r.clientes.length ? 'Se muestran ' + r.clientes.length + ' de ' + r.total + '. Escribe algo más para afinar.' : '');
       r.clientes.forEach(function (c) {
@@ -68,13 +71,13 @@
     if ($b.length === 1) $b.click(); else { clearTimeout(espera); buscar(); }
   });
   $('#cli-cambiar').on('click', function () { $('#cli-codigo, #cli-nombre').val(''); mostrar(); $q.trigger('focus').trigger('select'); });
-  document.getElementById('form-solicitud').addEventListener('submit', function (e) {
+  form.addEventListener('submit', function (e) {
     if ($('#cli-codigo').val()) return;
     e.preventDefault();
     avisar('Falta elegir el cliente.', true); $q.trigger('focus');
   });
-  mostrar();
-  if (!$('#cli-codigo').val()) $.getJSON('{{ route("solicitudes.clientes") }}');   // deja el listado preparado para que la primera búsqueda sea rápida
+  setTimeout(mostrar, 0);   // después de que el formulario registre su «cliente:elegido» (cliente ya elegido al volver con errores)
+  if (!$('#cli-codigo').val()) $.getJSON('{{ route("clientes.buscar") }}');   // deja el listado preparado para que la primera búsqueda sea rápida
 })();
 </script>
 @endpush

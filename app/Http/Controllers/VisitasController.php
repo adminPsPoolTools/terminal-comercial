@@ -9,6 +9,61 @@ class VisitasController extends Controller
 {
     public function __construct(protected ApiService $api) {}
 
+    /** Tipos de visita (VISITASCOMERCIALES.TIPO). */
+    public const TIPOS = ['0' => 'Telefónica', '1' => 'Directa', '2' => 'Correo'];
+
+    /** Listado de visitas del comercial (los administradores pueden elegir otro o todos). */
+    public function index()
+    {
+        $esAdmin = in_array((int) session('comercial_id'), config('crm.admin_comerciales', []));
+        $usuarios = $esAdmin ? $this->api->obtenerUsuariosVendedores() : [];
+
+        return view('visitas.index', compact('esAdmin', 'usuarios'));
+    }
+
+    /** Todas las del periodo: la pantalla filtra el resto de campos en el navegador, sin recargar. */
+    public function list(Request $request)
+    {
+        $comercial = $this->usuarioConsultado($request->input('comercial'));
+        [$filas, $fallo] = $this->api->buscarVisitasComerciales([
+            'comercial'   => $comercial,      // 0 = todos (solo administradores, ver usuarioConsultado)
+            'fecha_desde' => $this->fechaApi($request->input('fecha_desde'), date('Y-m-01')),
+            'fecha_hasta' => $this->fechaApi($request->input('fecha_hasta'), '2099-12-31'),
+        ]);
+        if ($fallo) {
+            return view('partials.fallo-listado', ['que' => 'las visitas', 'fallo' => $fallo]);
+        }
+
+        $motivos = collect($this->api->motivosVisitasGuardados())
+            ->mapWithKeys(fn ($m) => [trim((string) ($m->CODIGO ?? '')) => trim((string) ($m->DESCRIPCION_MOTIVO ?? ''))]);
+        foreach ($filas as $f) {
+            $f->CLIENTE = ClientesController::codigoCliente($f->CLIENTE ?? '');
+            $tipo = ClientesController::codigoCliente($f->TIPO ?? '');
+            $f->tipo = self::TIPOS[$tipo] ?? ($tipo !== '' ? $tipo : '');
+            $motivo = ClientesController::codigoCliente($f->MOTIVO ?? '');
+            $f->motivo = $motivos[$motivo] ?? ($motivo !== '' && $motivo !== '0' ? $motivo : '');
+        }
+
+        return view('visitas.list', ['visitas' => $filas, 'verComercial' => $comercial === 0]);
+    }
+
+    /** Contactos y delegaciones del cliente elegido en «Nueva visita» (JSON). */
+    public function datosCliente(Request $request)
+    {
+        $cliente = ClientesController::codigoCliente($request->query('cliente', ''));
+        abort_unless(ctype_digit($cliente), 404);
+        $opcion = fn ($valor, $texto) => ['valor' => trim((string) $valor), 'texto' => trim((string) $texto) ?: '—'];
+
+        return response()->json([
+            'contactos' => collect($this->api->obtenerContactosCliente($cliente, (int) session('comercial_id')))
+                ->map(fn ($c) => $opcion($c->CODIGO ?? $c->CONTACTO ?? '', $c->NOMBRE ?? $c->CONTACTO ?? ''))
+                ->filter(fn ($o) => $o['valor'] !== '')->values(),
+            'direcciones' => collect($this->api->obtenerDireccionesCliente($cliente))
+                ->map(fn ($d) => $opcion($d->LINEA ?? $d->CODIGO ?? '', $d->DESCRIPCION ?? $d->DIRECCION ?? ''))
+                ->filter(fn ($o) => $o['valor'] !== '')->values(),
+        ]);
+    }
+
     public function crear(Request $request)
     {
         $cliente    = $request->input('cliente', '');
@@ -24,6 +79,7 @@ class VisitasController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate(['cliente' => ['required']], ['cliente.required' => 'Falta elegir el cliente.']);
         $comercial = (int) session('comercial_id');
         $cliente   = $request->input('cliente', '');
 
@@ -59,6 +115,11 @@ class VisitasController extends Controller
             $asuntos  = array_filter((array) $request->input('asuntos', []), fn ($v) => $v !== '' && $v !== null);
             if ($acciones) $this->api->asignarAccionesVisita((string) $codigo, $acciones);
             if ($asuntos)  $this->api->asignarAsuntosVisita((string) $codigo, $asuntos);
+
+            // Desde la pantalla Visitas se vuelve a ella; desde la ficha del cliente, a la ficha
+            if ($request->input('origen') === 'visitas') {
+                return redirect()->route('visitas.index')->with('success', "Visita {$codigo} creada correctamente.");
+            }
 
             return $cliente
                 ? redirect()->route('clientes.detalle', $cliente)->with('success', 'Visita creada correctamente.')

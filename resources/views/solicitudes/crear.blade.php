@@ -24,7 +24,7 @@
     @if($cliente)
       <input type="hidden" name="cliente" value="{{ $cliente }}">
     @else
-      @include('solicitudes._cliente')
+      @include('partials.elegir-cliente', ['form' => 'form-solicitud', 'origen' => 'solicitudes'])
     @endif
 
     @include('solicitudes._campos', ['s' => null])
@@ -44,6 +44,15 @@
 document.getElementById('form-solicitud').addEventListener('submit', function (e) {
   if (e.defaultPrevented) return;   // falta elegir el cliente (_cliente.blade.php)
   var b = document.getElementById('btn-guardar'); b.disabled = true; b.textContent = 'Guardando…';
+});
+// Al elegir cliente, se sugieren sus correos
+document.getElementById('form-solicitud').addEventListener('cliente:elegido', function (e) {
+  var codigo = e.detail.codigo;
+  $('#correos-list').empty();
+  if (codigo) $.getJSON('{{ route("solicitudes.correos") }}', { cliente: codigo }).done(function (correos) {
+    if ($('#cli-codigo').val() !== codigo) return;
+    correos.forEach(function (c) { $('<option>').val(c).appendTo('#correos-list'); });
+  });
 });
 </script>
 @endpush
