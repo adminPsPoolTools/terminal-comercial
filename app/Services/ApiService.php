@@ -995,6 +995,11 @@ class ApiService
         //  - Otro error de transporte (p. ej. SSL en cURL): se prueba el siguiente transporte.
         //  - HTTP 404/405 en un GET: se reintenta como POST (endpoints antiguos solo POST).
         //  - Cualquier otro HTTP de error: se pasa a la siguiente URL base.
+        //  - Escrituras (POST/PUT/DELETE): solo se reintenta si la petición seguro que no llegó
+        //    (error de conexión, 404/405). Tras un timeout, otro error de transporte o un 5xx la
+        //    API puede haberla procesado ya, y repetirla duplicaría el registro (p. ej. un cliente).
+        $escritura = strtoupper($method) !== 'GET';
+
         foreach ($this->candidateUrls($url) as $candidateUrl) {
             $host = $this->hostKey($candidateUrl);
 
@@ -1045,6 +1050,10 @@ class ApiService
                             continue 3;
                         }
 
+                        if ($escritura) {
+                            break 3; // pudo llegar a la API: no se repite
+                        }
+
                         if ($e->getCode() === self::ERR_TIMEOUT) {
                             continue 3;
                         }
@@ -1075,6 +1084,10 @@ class ApiService
 
                         if (in_array($response['status'], [404, 405], true)) {
                             continue 2; // siguiente método (GET → POST)
+                        }
+
+                        if ($escritura) {
+                            break 3; // la API ha respondido: no se repite la escritura
                         }
 
                         continue 3; // siguiente URL base

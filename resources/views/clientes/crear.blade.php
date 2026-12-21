@@ -17,6 +17,8 @@
 
   <form method="POST" action="{{ route('clientes.store') }}" class="space-y-5">
     @csrf
+    {{-- Identificador del alta: si el formulario llega dos veces (doble clic, recarga…) solo se crea un cliente --}}
+    <input type="hidden" name="_alta" value="{{ old('_alta', (string) \Illuminate\Support\Str::uuid()) }}">
 
     {{-- Datos principales --}}
     <div class="crm-card p-5">

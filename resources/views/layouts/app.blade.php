@@ -309,6 +309,30 @@ function pollAlarmas() {
 pollAlarmas();
 setInterval(pollAlarmas, 15000);
 @endif
+
+// ── Doble envío de formularios ──────────────────────────────
+// Un formulario POST solo se envía una vez (doble clic o toque repetido en el móvil
+// duplicaban altas). Se escucha en window para actuar después de los manejadores de
+// cada pantalla: si uno ya ha cancelado el envío (AJAX), no se toca nada.
+// Para excluir un formulario: data-reenviar.
+(function () {
+  function liberar(form) {
+    delete form.dataset.enviando;
+    $(form).find('[type=submit]').prop('disabled', false).removeClass('opacity-60 cursor-wait');
+  }
+  window.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || (form.method || '').toLowerCase() !== 'post' || form.hasAttribute('data-reenviar') || form.target) return;
+    if (form.dataset.enviando) { e.preventDefault(); return; }
+    if (e.defaultPrevented) return;
+    form.dataset.enviando = '1';
+    // Se desactivan después de enviar para que el botón pulsado siga viajando en el formulario
+    setTimeout(function () { $(form).find('[type=submit]').prop('disabled', true).addClass('opacity-60 cursor-wait'); }, 0);
+    setTimeout(function () { liberar(form); }, 20000);   // por si la respuesta no llega nunca
+  });
+  // Al volver atrás con el navegador, la página puede salir de la caché con el botón bloqueado
+  window.addEventListener('pageshow', function () { $('form[data-enviando]').each(function () { liberar(this); }); });
+})();
 </script>
 
 @stack('scripts')

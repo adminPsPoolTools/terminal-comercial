@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ApiService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class ClientesController extends Controller
 {
@@ -143,10 +144,28 @@ class ClientesController extends Controller
             'temas_interes'                   => '',
         ];
 
+        // La API crea un cliente nuevo cada vez que recibe codigo = 0: si el mismo formulario
+        // llega dos veces (doble clic, recargar tras enviar, conexión lenta…) solo se crea uno.
+        $alta  = preg_replace('/[^a-zA-Z0-9-]/', '', (string) $request->input('_alta', ''));
+        $clave = $alta !== '' ? "alta-cliente:{$comercial}:{$alta}" : null;
+
+        if ($clave && !Cache::add($clave, 'en-curso', now()->addHour())) {
+            $previo = Cache::get($clave);
+            if ($previo && $previo !== 'en-curso') {
+                return redirect()->route('clientes.detalle', $previo)
+                    ->with('success', 'Este cliente ya se había creado (el formulario se envió dos veces).');
+            }
+            return redirect()->route('clientes.index')
+                ->with('error', 'El alta de este cliente ya se está guardando. Espera unos segundos y búscalo en el listado antes de volver a crearlo.');
+        }
+
         $resultado = $this->api->crearCliente($datos);
 
         if ($resultado && !empty($resultado->codigo)) {
             $nuevo  = self::codigoCliente($resultado->codigo);
+            if ($clave) {
+                Cache::put($clave, $nuevo, now()->addHour());
+            }
             $fallos = $this->guardarTemporadas($nuevo, $request);
             if ($fallos) {
                 return redirect()->route('clientes.editar', $nuevo)->withFragment('temporadas')
@@ -155,6 +174,10 @@ class ClientesController extends Controller
 
             return redirect()->route('clientes.detalle', $nuevo)
                 ->with('success', 'Cliente creado correctamente.');
+        }
+
+        if ($clave) {
+            Cache::forget($clave);   // no se ha creado: se puede volver a intentar con el mismo formulario
         }
 
         return back()->withInput()->with('error', 'Error al crear el cliente. Comprueba los datos e inténtalo de nuevo.');
