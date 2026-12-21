@@ -560,6 +560,13 @@ class ApiService
     private function escribirHorario(string $endpoint, array $datos): bool
     {
         $r = $this->performRequest('POST', $this->makeApiUrl($endpoint), $datos);
+
+        // Si la ruta de la API está definida con otro método (p. ej. Route::delete), se repite con ese
+        if (! $r['ok'] && $r['status'] === 405
+            && preg_match('/Supported methods:\s*(GET|PUT|PATCH|DELETE)/i', (string) $r['body'], $m)) {
+            $url = $this->makeApiUrl($endpoint);
+            $r = $this->performRequest(strtoupper($m[1]), $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($datos), $datos);
+        }
         $this->falloHorario = $r['ok'] ? null : $this->motivoFallo($r, $endpoint);
 
         return $r['ok'];
