@@ -26,11 +26,11 @@
         @foreach($mediosCobro as $m)<option value="{{ $m->CODIGO }}">{{ $m->DESCRIPCION }}</option>@endforeach
       </select>
     </x-filtro>
-    <x-filtro label="Documento" for="sel-documento">
-      <select id="sel-documento" class="form-select">
-        <option value="T">Todos</option>
-        <option value="S">Con documento</option>
-        <option value="N">Sin documento</option>
+    <x-filtro label="Documento" for="sel-pagado">
+      <select id="sel-pagado" class="form-select">
+        <option value="0">Todos</option>
+        <option value="1">Con documento</option>
+        <option value="2">Sin documento</option>
       </select>
     </x-filtro>
     <div class="flex w-full sm:w-auto gap-2">
@@ -48,7 +48,7 @@
 function buscar(refrescar) {
   CRM.listado('#div-gastos', '{{ route("gastos.list") }}', {
     fecha_desde: $('#inp-desde').val(), fecha_hasta: $('#inp-hasta').val(), comentario: $('#inp-comentario').val(),
-    tipo_gasto: $('#sel-tipo').val(), medio_cobro: $('#sel-medio').val(), documento: $('#sel-documento').val(),
+    tipo_gasto: $('#sel-tipo').val(), medio_cobro: $('#sel-medio').val(), pagado: $('#sel-pagado').val(),
     refrescar: refrescar === true ? 1 : 0
   }, 'Error al cargar gastos. Inténtalo de nuevo.');
 }

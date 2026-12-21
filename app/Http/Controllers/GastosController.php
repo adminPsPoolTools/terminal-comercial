@@ -35,13 +35,10 @@ class GastosController extends Controller
             'comentario'     => $request->input('comentario', ''),
             'tipo_gasto'     => $request->input('tipo_gasto', '0'),
             'medio_cobro'    => $request->input('medio_cobro', '0'),
-            // Filtro «Documento» = campo PAGADO (S/N). La API traduce pagado=1 → 'S' y pagado=2 → 'N';
-            // «Todos» (0) lo resuelve ApiService::obtenerGastos pidiendo las dos y juntándolas.
-            'pagado'         => match (strtoupper(trim((string) $request->input('documento', 'T')))) {
-                'S' => '1',
-                'N' => '2',
-                default => '0',
-            },
+            // Filtro «Documento» = campo PAGADO (S/N), con los valores de la API: 1 → 'S', 2 → 'N',
+            // 0 = todos (ApiService::obtenerGastos pide los dos y los junta).
+            'pagado'         => in_array((string) $request->input('pagado'), ['1', '2'], true)
+                ? (string) $request->input('pagado') : '0',
         ];
 
         $gastos = $this->api->obtenerGastos($filtros, $request->boolean('refrescar'));
