@@ -218,9 +218,32 @@ class ApiService
     {
         // La API copia las fotos de cada gasto desde la carpeta compartida antes de responder (muy
         // lento, ver docs/api-gastos-lento.md): se guarda 5 min y se descarta al guardar un gasto.
-        // pagado: 'S' (pagado / con documento), 'N' (no pagado) o sin enviar (todos).
-        return $this->recordado('gastos:' . Cache::get('gastos_version', 0) . ':' . md5(json_encode($filtros)), 300,
-            fn () => $this->getArray('buscarGastos', $filtros), $refrescar);
+        // pagado: la API solo acepta 'S' (pagado / con documento) o 'N' (no pagado). «Todos» (null) se
+        // pide en dos veces, S y N, y se juntan. Cada gasto llega en una sola, así que no carga más.
+        $this->falloGastos = null;
+        $clave = 'gastos:' . Cache::get('gastos_version', 0) . ':' . md5(json_encode($filtros));
+        $gastos = $this->recordado($clave, 300,
+            function () use ($filtros) {
+                $gastos = [];
+                $valores = in_array($filtros['pagado'] ?? null, ['S', 'N'], true) ? [$filtros['pagado']] : ['S', 'N'];
+                foreach ($valores as $valor) {
+                    [$filas, $motivo] = $this->listaConMotivo('buscarGastos', ['pagado' => $valor] + $filtros);
+                    if ($motivo !== null) {
+                        $this->falloGastos = trim(($this->falloGastos ?? '') . " Gastos con pagado={$valor}: {$motivo}");
+                    }
+                    foreach ($filas ?? [] as $g) {
+                        $gastos[(string) ($g->CODIGO ?? count($gastos))] = $g;   // sin repetir
+                    }
+                }
+                krsort($gastos, SORT_NUMERIC);   // como la API: ORDER BY CODIGO DESC
+
+                return array_values($gastos);
+            }, $refrescar);
+        if ($this->falloGastos) {
+            Cache::forget('api:' . $clave);   // si ha fallado una parte, no se guarda incompleto
+        }
+
+        return $gastos;
     }
 
     /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs públicas). */
@@ -600,6 +623,9 @@ class ApiService
 
     /** Motivo del último fallo al guardar temporadas u horas (null si fue bien). */
     public ?string $falloHorario = null;
+
+    /** Motivo del último fallo de buscarGastos (null si fue bien), para mostrarlo en el listado. */
+    public ?string $falloGastos = null;
 
     private function escribirHorario(string $endpoint, array $datos): bool
     {

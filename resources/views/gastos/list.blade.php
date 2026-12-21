@@ -4,6 +4,9 @@
   $euros = fn ($v) => number_format((float) $v, 2, ',', '.') . ' €';
   $fecha = fn ($f) => $f ? (strtotime($f) ? date('d/m/Y', strtotime($f)) : $f) : '—';
 @endphp
+@if(! empty($fallo))
+  <div class="m-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 break-words">No se han podido cargar todos los gastos. {{ $fallo }}</div>
+@endif
 @if($filas->isEmpty())
   <x-vacio>Sin gastos para los filtros seleccionados.</x-vacio>
 @else

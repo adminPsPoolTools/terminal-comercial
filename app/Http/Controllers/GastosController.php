@@ -46,7 +46,9 @@ class GastosController extends Controller
             $g->conDocumento = self::conDocumento($g);
         }
 
-        return view('gastos.list', compact('gastos', 'comercial'));
+        $fallo = $this->api->falloGastos;
+
+        return view('gastos.list', compact('gastos', 'comercial', 'fallo'));
     }
 
     /** Alta de gasto. */
