@@ -94,6 +94,39 @@ class ClientesController extends Controller
 
     public function store(Request $request)
     {
+        // Datos obligatorios del alta (el formulario los marca con *; aquí se comprueban igualmente)
+        $request->validate([
+            'descripcion'  => ['required', 'string', 'max:100'],
+            'categoria'    => ['required'],
+            'direccion'    => ['required', 'string', 'max:100'],
+            'cp'           => ['required', 'string', 'max:10'],
+            'poblacion'    => ['required', 'string', 'max:60'],
+            'provincia'    => ['required', 'string'],
+            'pais'         => ['required', 'string', 'max:60'],
+            'telefonofijo' => ['required', 'string', 'max:20'],
+            'correo'       => ['required', 'email', 'max:100'],
+            'temporadas'   => ['required', function ($campo, $valor, $falla) {
+                if (! self::hayTemporadaCompleta((string) $valor)) {
+                    $falla('Añade al menos una temporada con su nombre, fechas y una franja de horas.');
+                }
+            }],
+        ], [
+            'temporadas.required' => 'Añade al menos una temporada con su nombre, fechas y una franja de horas.',
+            'required' => 'Falta :attribute.',
+            'email'    => 'El email no es válido.',
+            'max'      => ':attribute es demasiado largo (máximo :max caracteres).',
+        ], [
+            'descripcion'  => 'el nombre',
+            'categoria'    => 'la categoría',
+            'direccion'    => 'la dirección',
+            'cp'           => 'el código postal',
+            'poblacion'    => 'la población',
+            'provincia'    => 'la provincia',
+            'pais'         => 'el país',
+            'telefonofijo' => 'el teléfono fijo',
+            'correo'       => 'el email',
+        ]);
+
         $comercial = (int) session('comercial_id');
 
         $esExt = $request->input('es_extracomunitario', 'N');
@@ -170,7 +203,7 @@ class ClientesController extends Controller
                 if ($clave) {
                     Cache::forget($clave);
                 }
-                return back()->withInput()->withErrors(['cif' => $aviso])->with('error', $aviso);
+                return back()->withInput()->withErrors(['cif' => $aviso]);
             }
         }
 
@@ -505,6 +538,27 @@ class ClientesController extends Controller
             'comprobado' => $repetidos !== null,
             'aviso'      => $repetidos ? self::avisoCifRepetido($repetidos) : null,
         ]);
+    }
+
+    /** ¿El JSON de temporadas del formulario trae al menos una con nombre, fechas y una franja de horas válida? */
+    private static function hayTemporadaCompleta(string $json): bool
+    {
+        $hora = fn ($v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d/', trim((string) $v)) ? substr(trim((string) $v), 0, 5) : null;
+
+        foreach ((array) json_decode($json, true) as $t) {
+            if (! is_array($t) || trim((string) ($t['descripcion'] ?? '')) === '' || empty($t['desde']) || empty($t['hasta'])) {
+                continue;
+            }
+            foreach ((array) ($t['horas'] ?? []) as $h) {
+                $de = $hora($h['desde'] ?? '');
+                $a  = $hora($h['hasta'] ?? '');
+                if ($de && $a && $de < $a) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     protected static function avisoCifRepetido(array $repetidos): string

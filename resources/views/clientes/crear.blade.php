@@ -15,6 +15,14 @@
     <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 text-sm">{{ session('error') }}</div>
   @endif
 
+  @if($errors->any())
+    <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-red-700 text-sm">
+      <p class="font-medium">Revisa estos datos antes de guardar:</p>
+      <ul class="mt-1 list-disc pl-5 space-y-0.5">@foreach($errors->all() as $e)<li class="break-words">{{ $e }}</li>@endforeach</ul>
+    </div>
+  @endif
+  <p class="text-xs text-slate-500">Los campos con <span class="text-red-500">*</span> son obligatorios, y hace falta al menos una temporada con su horario.</p>
+
   <form method="POST" action="{{ route('clientes.store') }}" class="space-y-5">
     @csrf
     {{-- Identificador del alta: si el formulario llega dos veces (doble clic, recarga…) solo se crea un cliente --}}
@@ -44,13 +52,14 @@
         </div>
 
         <div>
-          <label class="form-label">Categoría</label>
-          <select name="categoria" class="form-select">
+          <label class="form-label">Categoría <span class="text-red-500">*</span></label>
+          <select name="categoria" class="form-select @error('categoria') border-red-400 @enderror" required>
             <option value="">— Seleccionar —</option>
             @foreach($categorias as $c)
               <option value="{{ $c->CODIGO }}" {{ old('categoria') == $c->CODIGO ? 'selected' : '' }}>{{ $c->DESCRIPCIONCATEGORIA }}</option>
             @endforeach
           </select>
+          @error('categoria')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -89,23 +98,26 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
         <div class="sm:col-span-2">
-          <label class="form-label">Dirección</label>
-          <input type="text" name="direccion" value="{{ old('direccion') }}" class="form-input">
+          <label class="form-label">Dirección <span class="text-red-500">*</span></label>
+          <input type="text" name="direccion" value="{{ old('direccion') }}" class="form-input @error('direccion') border-red-400 @enderror" required>
+          @error('direccion')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
-          <label class="form-label">CP</label>
-          <input type="text" name="cp" value="{{ old('cp') }}" class="form-input">
+          <label class="form-label">CP <span class="text-red-500">*</span></label>
+          <input type="text" name="cp" value="{{ old('cp') }}" class="form-input @error('cp') border-red-400 @enderror" required>
+          @error('cp')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
-          <label class="form-label">Población</label>
-          <input type="text" name="poblacion" value="{{ old('poblacion') }}" class="form-input">
+          <label class="form-label">Población <span class="text-red-500">*</span></label>
+          <input type="text" name="poblacion" value="{{ old('poblacion') }}" class="form-input @error('poblacion') border-red-400 @enderror" required>
+          @error('poblacion')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
-          <label class="form-label">Provincia</label>
-          <select name="provincia" class="form-select">
+          <label class="form-label">Provincia <span class="text-red-500">*</span></label>
+          <select name="provincia" class="form-select @error('provincia') border-red-400 @enderror" required>
             <option value="">— Seleccionar —</option>
             @foreach($provincias as $p)
               <option value="{{ $p->DESCRIPCION ?? $p->PROVINCIA ?? $p->CODIGO }}" {{ old('provincia') == ($p->DESCRIPCION ?? $p->PROVINCIA ?? $p->CODIGO) ? 'selected' : '' }}>
@@ -113,6 +125,7 @@
               </option>
             @endforeach
           </select>
+          @error('provincia')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -121,8 +134,9 @@
         </div>
 
         <div>
-          <label class="form-label">País</label>
-          <input type="text" name="pais" value="{{ old('pais', 'ESPAÑA') }}" class="form-input">
+          <label class="form-label">País <span class="text-red-500">*</span></label>
+          <input type="text" name="pais" value="{{ old('pais', 'ESPAÑA') }}" class="form-input @error('pais') border-red-400 @enderror" required>
+          @error('pais')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -139,8 +153,9 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
         <div>
-          <label class="form-label">Teléfono fijo</label>
-          <input type="tel" name="telefonofijo" value="{{ old('telefonofijo') }}" class="form-input">
+          <label class="form-label">Teléfono fijo <span class="text-red-500">*</span></label>
+          <input type="tel" name="telefonofijo" value="{{ old('telefonofijo') }}" class="form-input @error('telefonofijo') border-red-400 @enderror" required>
+          @error('telefonofijo')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div>
@@ -154,8 +169,9 @@
         </div>
 
         <div>
-          <label class="form-label">Email</label>
-          <input type="email" name="correo" value="{{ old('correo') }}" class="form-input">
+          <label class="form-label">Email <span class="text-red-500">*</span></label>
+          <input type="email" name="correo" value="{{ old('correo') }}" class="form-input @error('correo') border-red-400 @enderror" required>
+          @error('correo')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
         <div class="sm:col-span-2">
@@ -245,7 +261,7 @@
     </div>
 
     {{-- Temporadas y horarios --}}
-    @include('clientes._temporadas', ['temporadas' => []])
+    @include('clientes._temporadas', ['temporadas' => [], 'obligatorio' => true])
 
     {{-- Acciones --}}
     <div class="flex items-center justify-end gap-3 pb-4">
