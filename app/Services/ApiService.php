@@ -218,27 +218,9 @@ class ApiService
     {
         // La API copia las fotos de cada gasto desde la carpeta compartida antes de responder (muy
         // lento, ver docs/api-gastos-lento.md): se guarda 5 min y se descarta al guardar un gasto.
-        //
-        // «Todos» se piden en dos veces, pagados (pagado=1 → 'S') y no pagados (pagado=2 → 'N'), y se
-        // juntan: con pagado=0 la API de producción solo devolvía los pagados (los gastos sin
-        // justificante no salían nunca). Cada gasto llega en una sola de las dos, así que no carga más.
+        // pagado: 'S' (pagado / con documento), 'N' (no pagado) o sin enviar (todos).
         return $this->recordado('gastos:' . Cache::get('gastos_version', 0) . ':' . md5(json_encode($filtros)), 300,
-            function () use ($filtros) {
-                $pagado = (string) ($filtros['pagado'] ?? '0');
-                if ($pagado !== '0' && $pagado !== '') {
-                    return $this->getArray('buscarGastos', $filtros);
-                }
-
-                $gastos = [];
-                foreach (['1', '2'] as $valor) {
-                    foreach ($this->getArray('buscarGastos', ['pagado' => $valor] + $filtros) as $g) {
-                        $gastos[(string) ($g->CODIGO ?? count($gastos))] = $g;   // sin repetir si la API ignora el filtro
-                    }
-                }
-                krsort($gastos, SORT_NUMERIC);   // como la API: ORDER BY CODIGO DESC
-
-                return array_values($gastos);
-            }, $refrescar);
+            fn () => $this->getArray('buscarGastos', $filtros), $refrescar);
     }
 
     /** Un gasto (SELECT * FROM HGASTOS) con sus imágenes en ->imagenes (URLs públicas). */

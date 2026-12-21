@@ -16,21 +16,21 @@
     <x-filtro label="Comentario" for="inp-comentario" ancho="flex"><input id="inp-comentario" type="text" class="form-input" placeholder="Buscar..." enterkeyhint="search"></x-filtro>
     <x-filtro label="Tipo de gasto" for="sel-tipo">
       <select id="sel-tipo" class="form-select">
-        <option value="0">Todos</option>
+        <option value="">Todos</option>
         @foreach($tiposGasto as $t)<option value="{{ $t->CODIGO }}">{{ $t->DESCRIPCION }}</option>@endforeach
       </select>
     </x-filtro>
     <x-filtro label="Medio de pago" for="sel-medio">
       <select id="sel-medio" class="form-select">
-        <option value="0">Todos</option>
+        <option value="">Todos</option>
         @foreach($mediosCobro as $m)<option value="{{ $m->CODIGO }}">{{ $m->DESCRIPCION }}</option>@endforeach
       </select>
     </x-filtro>
     <x-filtro label="Documento" for="sel-pagado">
       <select id="sel-pagado" class="form-select">
-        <option value="0">Todos</option>
-        <option value="1">Con documento</option>
-        <option value="2">Sin documento</option>
+        <option value="">Todos</option>
+        <option value="S">Con documento</option>
+        <option value="N">Sin documento</option>
       </select>
     </x-filtro>
     <div class="flex w-full sm:w-auto gap-2">
