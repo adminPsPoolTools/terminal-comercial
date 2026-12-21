@@ -17,7 +17,9 @@
  *  - Columnas: th vacío o con data-orden="no" (y celdas con <input>) no se ordenan.
  *  - Filas con colspan (totales, separadores) se quedan fijas al final. En las tarjetas de móvil,
  *    la de totales va la última y lleva data-fija (<li data-fija>).
- * Páginas: <table data-paginar="10"> muestra 10 filas cada vez (buscar y ordenar actúan sobre todas).
+ * Páginas: toda tabla con más de 10 filas se pagina sola, con selector «10 / 20 / 50 / Todos» que se recuerda
+ *  (localStorage crm:porPagina). Sin paginar: data-paginar="no" o filas con campos de formulario.
+ *  Buscar y ordenar actúan sobre todas las filas.
  *  Si el servidor envía los datos por bloques: data-base="100" (filas de bloques anteriores),
  *  data-hay-mas (queda otro bloque) y data-desde-final (empezar en la última página). Al pasar del
  *  principio o del final, la tabla lanza el evento «crm:bloque» con detail 1 o -1.
@@ -31,6 +33,12 @@
   'use strict';
 
   var MIN_FILAS_BUSCADOR = 5;
+  var TAM_PAGINA = 10, TAMANOS = [10, 20, 50, 0];   // 0 = todos
+  function tamGuardado() {
+    var t = null;
+    try { t = localStorage.getItem('crm:porPagina'); } catch (e) {}
+    return t !== null && TAMANOS.indexOf(+t) !== -1 ? +t : TAM_PAGINA;
+  }
   var colator = window.Intl && Intl.Collator ? new Intl.Collator('es', { numeric: true, sensitivity: 'base' }) : null;
   var normalizar = function (s) {
     return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -222,7 +230,14 @@
     }
 
     // ── Filas visibles: las que coinciden con la búsqueda y tocan en esta página ──
-    var porPagina = +tabla.getAttribute('data-paginar') || 0, pagina = 1, buscando = false;
+    // Tamaño de página: los listados con más de 10 filas se paginan solos, con selector 10 / 20 / 50 / Todos
+    // (se recuerda en el navegador). No se paginan: data-paginar="no", tablas con campos de formulario y las
+    // que el servidor envía por bloques (data-base / data-hay-mas), que usan su data-paginar fijo.
+    var porBloques = tabla.hasAttribute('data-base') || tabla.hasAttribute('data-hay-mas');
+    var conCampos = datos.some(function (tr) { return tr.querySelector('input, select, textarea'); });
+    var conSelector = !porBloques && !conCampos && tabla.getAttribute('data-paginar') !== 'no' && datos.length > TAM_PAGINA;
+    var porPagina = porBloques ? (+tabla.getAttribute('data-paginar') || 0) : conSelector ? tamGuardado() : 0;
+    var pagina = 1, buscando = false;
     var base = porPagina ? Math.round((+tabla.getAttribute('data-base') || 0) / porPagina) : 0;
     var hayMas = tabla.hasAttribute('data-hay-mas'), paginas = 1, anterior, siguiente, numero;
     function mostrar() {
@@ -262,7 +277,7 @@
     // ── Barra: buscador + ordenar (móvil) ──
     var conBuscador = datos.length >= MIN_FILAS_BUSCADOR && !tabla.hasAttribute('data-sin-buscador');
     var ordenMovil = columnas.length && (tarjetas || tabla.classList.contains('crm-table-movil'));
-    var conPaginas = porPagina > 0 && (datos.length > porPagina || base > 0 || hayMas);
+    var conPaginas = conSelector || porPagina > 0 && (datos.length > porPagina || base > 0 || hayMas);
     if (conBuscador || filtrable) {
       vacio = document.createElement('div');
       vacio.className = 'hidden px-4 py-8 text-center text-sm text-slate-500';
@@ -339,6 +354,20 @@
       numero.className = 'min-w-[3.5rem] text-center text-xs font-medium text-slate-500';
       numero.setAttribute('aria-live', 'polite');
       zona.appendChild(anterior); zona.appendChild(numero); zona.appendChild(siguiente);
+      if (conSelector) {
+        var tam = document.createElement('select');
+        tam.className = 'form-select !w-auto !py-1 !pl-2 !pr-7 !text-xs';
+        tam.setAttribute('aria-label', 'Filas por página');
+        TAMANOS.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = t ? t + ' por pág.' : 'Todos'; tam.appendChild(o); });
+        tam.value = porPagina;
+        var botones = function () { [anterior, numero, siguiente].forEach(function (el) { el.classList.toggle('hidden', !porPagina); }); };
+        tam.addEventListener('change', function () {
+          porPagina = +this.value; pagina = 1; botones(); mostrar();
+          try { localStorage.setItem('crm:porPagina', porPagina); } catch (e) {}
+        });
+        zona.insertBefore(tam, anterior);
+        botones();
+      }
       barra.appendChild(zona);
     }
     if (porPagina) {

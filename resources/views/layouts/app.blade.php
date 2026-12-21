@@ -323,7 +323,10 @@ window.initCrmTable = function(cid) {
   var $tbody = $c.find('table tbody');
   var all = $tbody.find('tr').toArray();
   var filtered = all.slice();
-  var page = 1, ps = +$c.attr('data-por-pagina') || 10, sc = -1, asc = true;
+  // Filas por página: 10 / 20 / 50 / Todos (0), la misma preferencia que tablas.js (localStorage crm:porPagina)
+  var guardado = null;
+  try { guardado = localStorage.getItem('crm:porPagina'); } catch (e) {}
+  var page = 1, ps = [10, 20, 50, 0].indexOf(+guardado) !== -1 && guardado !== null ? +guardado : (+$c.attr('data-por-pagina') || 10), sc = -1, asc = true;
   var $search = $c.find('.tab-search');
   var $count  = $c.find('.tab-count');
   var $prev   = $c.find('.btn-tab-prev');
@@ -335,10 +338,12 @@ window.initCrmTable = function(cid) {
   }
   function render() {
     var n = filtered.length;
-    var pages = Math.max(1, Math.ceil(n / ps));
+    var t = ps || Math.max(n, 1);
+    var pages = Math.max(1, Math.ceil(n / t));
     if (page > pages) page = pages;
     $tbody.empty();
-    filtered.slice((page-1)*ps, page*ps).forEach(function(r){ $tbody.append(r); });
+    filtered.slice((page-1)*t, page*t).forEach(function(r){ $tbody.append(r); });
+    $prev.add($next).add($info).toggleClass('hidden', !ps);
     $count.text(n + (n===1?' registro':' registros'));
     $info.text(page + ' / ' + pages);
     $prev.prop('disabled', page <= 1);
@@ -357,6 +362,14 @@ window.initCrmTable = function(cid) {
     }) : all.slice();
     page = 1; render();
   });
+  if ($prev.length && all.length > 10) {
+    var $tam = $('<select class="form-select !w-auto !py-1 !pl-2 !pr-7 !text-xs" aria-label="Filas por página"></select>');
+    [10, 20, 50, 0].forEach(function (v) { $tam.append($('<option>').val(v).text(v ? v + ' por pág.' : 'Todos')); });
+    $tam.val(ps).on('change', function () {
+      ps = +this.value; page = 1; render();
+      try { localStorage.setItem('crm:porPagina', ps); } catch (e) {}
+    }).insertBefore($prev);
+  }
   $prev.on('click', function(){ if(page>1){page--;render();} });
   $next.on('click', function(){ page++;render(); });
   function parseDateVal(s) {

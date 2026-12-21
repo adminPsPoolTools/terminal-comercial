@@ -38,7 +38,7 @@
 
   @foreach($medidas as $m => [$texto, $euros])
   <div data-tabla-medida="{{ $m }}" @class(['table-wrapper mt-3', 'hidden' => $m !== 'VTA'])>
-    <table class="crm-table tabla-densa" data-tabla-movil="no" data-sin-buscador>
+    <table class="crm-table tabla-densa" data-tabla-movil="no" data-sin-buscador data-paginar="no">
       <thead>
         <tr>
           <th>Mes</th>
