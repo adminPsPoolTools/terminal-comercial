@@ -42,7 +42,8 @@ class GastosController extends Controller
         foreach ($gastos as $g) {
             $g->conDocumento = self::conDocumento($g);
         }
-        $documento = $request->input('documento');
+        // S = con documento, N = sin documento; T (Todos), vacío o cualquier otro valor = todos
+        $documento = strtoupper(trim((string) $request->input('documento', 'T')));
         if (in_array($documento, ['S', 'N'], true)) {
             $gastos = array_values(array_filter($gastos, fn ($g) => $g->conDocumento === ($documento === 'S')));
         }

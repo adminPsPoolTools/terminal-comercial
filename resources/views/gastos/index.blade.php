@@ -28,7 +28,7 @@
     </x-filtro>
     <x-filtro label="Documento" for="sel-documento">
       <select id="sel-documento" class="form-select">
-        <option value="">Todos</option>
+        <option value="T">Todos</option>
         <option value="S">Con documento</option>
         <option value="N">Sin documento</option>
       </select>
