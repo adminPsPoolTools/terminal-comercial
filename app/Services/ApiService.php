@@ -507,6 +507,58 @@ class ApiService
         return $this->getArray('obtenerHorariosCliente', ['cliente' => $codigo]);
     }
 
+    // ── Temporadas (CLIENTES_TEMPORADAS) y sus horas (CLIENTES_HORARIO_TEMPORADA). Ver docs/api-horarios.md ──
+
+    /** Horas de una temporada: DESDE_HORA, HASTA_HORA. */
+    public function obtenerHorasTemporada(string $cliente, string $linea): array
+    {
+        return $this->getArray('obtenerHorasHorarioCliente', ['cliente' => $cliente, 'linea' => $linea]);
+    }
+
+    /**
+     * Crea (sin línea) o modifica una temporada. Devuelve su línea, o null si la API falla.
+     * La API corregida devuelve la línea; si no, se busca la última con esa descripción.
+     */
+    public function guardarTemporada(string $cliente, string $linea, string $descripcion, string $desde, string $hasta): ?string
+    {
+        $res = $this->post('crearActualizarHorarioCliente', [
+            'cliente' => $cliente, 'linea' => $linea, 'descripcion' => $descripcion, 'desde' => $desde, 'hasta' => $hasta,
+        ]);
+        if ($res === null) {
+            return null;
+        }
+        $devuelta = is_array($res) ? ($res['linea'] ?? null) : ($res->linea ?? null);
+        if ($linea !== '' || ! empty($devuelta)) {
+            return (string) ($linea !== '' ? $linea : $devuelta);
+        }
+
+        $lineas = collect($this->obtenerHorariosCliente($cliente))
+            ->filter(fn ($t) => trim((string) ($t->DESCRIPCION ?? '')) === $descripcion)
+            ->map(fn ($t) => (int) ($t->LINEA ?? 0));
+
+        return $lineas->isEmpty() ? null : (string) $lineas->max();
+    }
+
+    public function borrarTemporada(string $cliente, string $linea): bool
+    {
+        return $this->requestSuccessful('POST', $this->makeApiUrl('borrarHorarioCliente'), ['cliente' => $cliente, 'linea' => $linea]);
+    }
+
+    public function grabarHoraTemporada(string $cliente, string $linea, string $desde, string $hasta): bool
+    {
+        return $this->requestSuccessful('POST', $this->makeApiUrl('grabarHorasHorarioCliente'), [
+            'cliente' => $cliente, 'linea' => $linea, 'desde' => $desde, 'hasta' => $hasta,
+        ]);
+    }
+
+    /** $desde tal como lo devuelve la API (la API borra por CLIENTE, LINEA y DESDE_HORA). */
+    public function borrarHoraTemporada(string $cliente, string $linea, string $desde): bool
+    {
+        return $this->requestSuccessful('POST', $this->makeApiUrl('borrarHorasHorarioCliente'), [
+            'cliente' => $cliente, 'linea' => $linea, 'desde' => $desde,
+        ]);
+    }
+
     public function obtenerDetallePresupuesto(string $codigo): ?object
     {
         return $this->getItem('obtenerInformacionPresupuesto', ['presupuesto' => $codigo]);

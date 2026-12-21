@@ -240,6 +240,9 @@
       </div>
     </div>
 
+    {{-- Temporadas y horarios --}}
+    @include('clientes._temporadas', ['temporadas' => $temporadas])
+
     {{-- Acciones --}}
     <div class="flex items-center justify-end gap-3 pb-4">
       <a href="{{ route('clientes.detalle', $codigo) }}" class="btn btn-secondary">Cancelar</a>

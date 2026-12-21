@@ -146,7 +146,14 @@ class ClientesController extends Controller
         $resultado = $this->api->crearCliente($datos);
 
         if ($resultado && !empty($resultado->codigo)) {
-            return redirect()->route('clientes.detalle', $resultado->codigo)
+            $nuevo  = self::codigoCliente($resultado->codigo);
+            $fallos = $this->guardarTemporadas($nuevo, $request);
+            if ($fallos) {
+                return redirect()->route('clientes.editar', $nuevo)->withFragment('temporadas')
+                    ->with('error', 'Cliente creado, pero no se han podido guardar los horarios: ' . implode(' ', $fallos) . ' Revísalos aquí.');
+            }
+
+            return redirect()->route('clientes.detalle', $nuevo)
                 ->with('success', 'Cliente creado correctamente.');
         }
 
@@ -179,7 +186,7 @@ class ClientesController extends Controller
         return view('clientes.editar', compact(
             'cliente', 'codigo', 'categorias', 'tipos', 'provincias',
             'categoriaCodigo', 'tipoCodigo', 'contactoNombre'
-        ));
+        ) + ['temporadas' => $this->temporadas($codigo)]);
     }
 
     protected function buscarCodigoPorDescripcion(array $lista, string $campoDescripcion, string $descripcion): string
@@ -252,6 +259,12 @@ class ClientesController extends Controller
         $resultado = $this->api->crearCliente($datos);
 
         if ($resultado) {
+            $fallos = $this->guardarTemporadas($codigo, $request);
+            if ($fallos) {
+                return redirect()->route('clientes.editar', $codigo)->withFragment('temporadas')
+                    ->with('error', 'Cliente guardado, pero hay horarios que no se han podido guardar: ' . implode(' ', $fallos));
+            }
+
             return redirect()->route('clientes.detalle', $codigo)
                 ->with('success', 'Cliente actualizado correctamente.');
         }
@@ -326,8 +339,118 @@ class ClientesController extends Controller
 
     public function tabHorarios(string $codigo)
     {
-        $horarios = $this->api->obtenerHorariosCliente($codigo);
-        return view('clientes.tabs.horarios', compact('horarios'));
+        return view('clientes.tabs.horarios', ['temporadas' => $this->temporadas($codigo), 'codigo' => $codigo]);
+    }
+
+    /**
+     * Temporadas del cliente con sus horas, en el formato del editor de horarios:
+     * [{linea, descripcion, desde, hasta (aaaa-mm-dd), horas: [{desde, hasta (hh:mm), original}]}].
+     */
+    private function temporadas(string $codigo): array
+    {
+        $dia  = fn ($v) => $this->fechaApi(substr(trim((string) $v), 0, 10)) ?: trim((string) $v);
+        $hora = fn ($v) => substr(trim((string) $v), 0, 5);
+
+        return collect($this->api->obtenerHorariosCliente($codigo))
+            ->filter(fn ($t) => isset($t->LINEA) && $t->LINEA !== '')
+            ->map(function ($t) use ($codigo, $dia, $hora) {
+                $linea = self::codigoCliente($t->LINEA);
+                $horas = collect($this->api->obtenerHorasTemporada($codigo, $linea))
+                    ->map(fn ($h) => ['desde' => $hora($h->DESDE_HORA ?? ''), 'hasta' => $hora($h->HASTA_HORA ?? ''), 'original' => (string) ($h->DESDE_HORA ?? '')])
+                    ->sortBy('desde')->values()->all();
+
+                return [
+                    'linea'       => $linea,
+                    'descripcion' => trim((string) ($t->DESCRIPCION ?? '')),
+                    'desde'       => $dia($t->DESDE_DIA ?? ''),
+                    'hasta'       => $dia($t->HASTA_DIA ?? ''),
+                    'horas'       => $horas,
+                ];
+            })
+            ->sortBy('desde')->values()->all();
+    }
+
+    /**
+     * Guarda las temporadas que llegan del formulario (campo «temporadas», JSON del editor) comparándolas
+     * con las que hay: borra las quitadas, crea las nuevas y cambia solo lo que ha cambiado.
+     * Devuelve los fallos (vacío si todo ha ido bien o si el formulario no trae el campo).
+     */
+    private function guardarTemporadas(string $codigo, Request $request): array
+    {
+        if (! $request->has('temporadas')) {
+            return [];
+        }
+        $nuevas = json_decode((string) $request->input('temporadas'), true);
+        if (! is_array($nuevas)) {
+            return ['Los horarios no han llegado bien.'];
+        }
+
+        $fallos = [];
+        $hora   = fn ($v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', substr(trim((string) $v), 0, 5)) ? substr(trim((string) $v), 0, 5) : null;
+        $actuales = collect($this->temporadas($codigo))->keyBy('linea');
+        $quedan   = [];
+
+        foreach ($nuevas as $t) {
+            $desc  = trim((string) ($t['descripcion'] ?? ''));
+            $desde = $this->fechaApi($t['desde'] ?? '');
+            $hasta = $this->fechaApi($t['hasta'] ?? '');
+            if ($desc === '' || $desde === '' || $hasta === '') {
+                $fallos[] = 'Temporada «' . ($desc ?: 'sin nombre') . '»: faltan el nombre o las fechas.';
+                continue;
+            }
+            $horas = collect($t['horas'] ?? [])
+                ->map(fn ($h) => ['desde' => $hora($h['desde'] ?? ''), 'hasta' => $hora($h['hasta'] ?? '')])
+                ->filter(fn ($h) => $h['desde'] && $h['hasta'] && $h['desde'] < $h['hasta'])
+                ->unique('desde')->values();
+
+            $linea  = self::codigoCliente($t['linea'] ?? '');
+            $antes  = $linea !== '' ? $actuales->get($linea) : null;
+            if ($antes) {
+                $quedan[] = $linea;
+                if ([$antes['descripcion'], $antes['desde'], $antes['hasta']] !== [$desc, $desde, $hasta]
+                    && $this->api->guardarTemporada($codigo, $linea, $desc, $desde, $hasta) === null) {
+                    $fallos[] = "No se ha podido modificar la temporada «{$desc}».";
+                    continue;
+                }
+            } else {
+                $linea = $this->api->guardarTemporada($codigo, '', $desc, $desde, $hasta);
+                if ($linea === null) {
+                    $fallos[] = "No se ha podido crear la temporada «{$desc}».";
+                    continue;
+                }
+                $antes = ['horas' => []];
+            }
+
+            // Horas: se borran las que ya no están (o cambian) y se graban las nuevas
+            $clave = fn ($h) => $h['desde'] . '-' . $h['hasta'];
+            $ya    = collect($antes['horas'])->keyBy($clave);
+            $piden = $horas->keyBy($clave);
+            foreach ($ya->diffKeys($piden) as $h) {
+                if (! $this->api->borrarHoraTemporada($codigo, $linea, $h['original'])) {
+                    $fallos[] = "No se ha podido quitar el horario {$h['desde']}–{$h['hasta']} de «{$desc}».";
+                }
+            }
+            foreach ($piden->diffKeys($ya) as $h) {
+                if (! $this->api->grabarHoraTemporada($codigo, $linea, $h['desde'], $h['hasta'])) {
+                    $fallos[] = "No se ha podido grabar el horario {$h['desde']}–{$h['hasta']} de «{$desc}».";
+                }
+            }
+        }
+
+        // Temporadas quitadas en pantalla (solo las que se mostraron: si la carga falló, no se borra nada).
+        // Primero sus horas, después la temporada.
+        $mostradas = array_filter(explode(',', (string) $request->input('temporadas_cargadas', '')), 'strlen');
+        foreach ($actuales->only($mostradas)->except($quedan) as $linea => $t) {
+            $linea = (string) $linea;
+            foreach ($t['horas'] as $h) {
+                $this->api->borrarHoraTemporada($codigo, $linea, $h['original']);
+            }
+            if (! $this->api->borrarTemporada($codigo, $linea)) {
+                $fallos[] = "No se ha podido borrar la temporada «{$t['descripcion']}».";
+            }
+        }
+
+        return $fallos;
     }
 
     /** Código de cliente sin espacios ni decimales a cero ("11626.000000" → "11626"). */
