@@ -135,6 +135,7 @@ Route::middleware('auth.comercial')->group(function () {
     // Listados
     Route::get('/listados',                 [ListadosController::class, 'index'])->name('listados.index');
     Route::get('/listados/clientes',        [ListadosController::class, 'clientes'])->name('listados.clientes');
+    Route::get('/listados/grupos',          [ListadosController::class, 'grupos'])->name('listados.grupos');
     // ventas-clientes, ventas-secciones, clientes-nuevos, ... (ver ListadosController::LISTADOS)
     Route::get('/listados/{tipo}',          [ListadosController::class, 'ver'])->name('listados.ver')
         ->where('tipo', implode('|', array_keys(ListadosController::LISTADOS)));

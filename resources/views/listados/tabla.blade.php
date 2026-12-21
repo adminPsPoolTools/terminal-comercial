@@ -44,7 +44,7 @@
 {{-- Móvil: tarjetas --}}
 <ul class="md:hidden divide-y divide-slate-100">
   @foreach($filas as $f)
-  @php $cod = $cCliente ? trim((string) ($f->{$cCliente} ?? '')) : ''; @endphp
+  @php $cod = $cCliente ? \App\Http\Controllers\ClientesController::codigoCliente($f->{$cCliente} ?? '') : ''; @endphp
   <li class="relative px-4 py-3">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 flex-1 break-words text-sm font-medium">
@@ -70,7 +70,7 @@
 
 {{-- Tablet y PC: tabla --}}
 <div class="hidden md:block table-wrapper">
-  <table class="crm-table">
+  <table class="crm-table" @if(!empty($paginar)) data-paginar="{{ $paginar }}" @endif>
     <thead>
       <tr>
         @foreach($columnas as [$campo, $etq, $tipo])
@@ -84,9 +84,10 @@
         @foreach($columnas as [$campo, $etq, $tipo])
           @php $v = $f->{$campo} ?? null; @endphp
           @if($tipo === 'cliente' && $v !== null && $v !== '')
-            <td class="font-mono text-xs"><a href="{{ route('clientes.detalle', trim((string) $v)) }}" class="text-marca-700 hover:underline">{{ trim((string) $v) }}</a></td>
+            @php $v = \App\Http\Controllers\ClientesController::codigoCliente($v); @endphp
+            <td class="font-mono text-xs"><a href="{{ route('clientes.detalle', $v) }}" class="text-marca-700 hover:underline">{{ $v }}</a></td>
           @else
-            <td class="{{ in_array($tipo, ['money','int']) ? 'td-right font-mono text-sm whitespace-nowrap' : ($campo === $cTitulo ? 'text-sm !whitespace-normal min-w-[12rem]' : 'text-sm') }}">{{ $fmt($v, $tipo) }}</td>
+            <td class="{{ in_array($tipo, ['money','int']) ? 'td-right font-mono text-sm whitespace-nowrap' : ($campo === $cTitulo || str_starts_with($campo, 'DES') ? 'text-sm !whitespace-normal min-w-[12rem]' : 'text-sm') }}">{{ $fmt($v, $tipo) }}</td>
           @endif
         @endforeach
       </tr>

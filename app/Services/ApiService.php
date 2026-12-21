@@ -827,6 +827,24 @@ class ApiService
         return $this->getArray('obtenerSelectEstadoIncidencia');
     }
 
+    /** Provincias y secciones para filtros: casi no cambian, se guardan 12 h. */
+    public function provinciasRecordadas(): array
+    {
+        return $this->recordado('provincias', 43200, fn () => $this->obtenerProvincias());
+    }
+
+    /** SECCIONES no bloqueadas (CODIGO, DESCRIPCION). */
+    public function obtenerSecciones(): array
+    {
+        return $this->recordado('secciones', 43200, fn () => $this->getArray('obtenerSecciones'));
+    }
+
+    /** GRUPOS no bloqueados de una sección (la API falla si no se manda sección). */
+    public function obtenerGruposSeccion(string $seccion): array
+    {
+        return $this->recordado("grupos:{$seccion}", 43200, fn () => $this->getArray('obtenerGruposPorSeccion', ['seccion' => $seccion]));
+    }
+
     public function obtenerProvincias(): array
     {
         return $this->getArray('obtenerProvincias');

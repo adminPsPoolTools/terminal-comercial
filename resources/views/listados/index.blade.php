@@ -12,7 +12,11 @@
       'ventas-clientes'   => ['Clientes por provincia', 'users'],
       'ventas-secciones'  => ['Artículos por sección', 'package'],
       'ventas-provincias' => ['Por provincias', 'target'],
+      'comparativa-anual' => ['Comparativa anual', 'calendar'],
+      'ventas-provincias-anual' => ['Provincias · 3 años', 'target'],
+      'ventas-clientes-anual' => ['Clientes · 3 años', 'users'],
       'ranking-ventas'    => ['Top 10 ventas', 'dollar'],
+      'ventas-articulos'  => ['Clientes y artículos', 'shopping-cart'],
       'facturas-clientes' => ['Facturas', 'file-text'],
     ],
     'Clientes' => [
@@ -74,6 +78,22 @@
             <div class="min-w-0"><label class="form-label" for="inp-desde">Desde</label><input id="inp-desde" type="date" class="form-input" value="{{ date('Y-m-01') }}"></div>
             <div class="min-w-0" id="caja-hasta"><label class="form-label" for="inp-hasta">Hasta</label><input id="inp-hasta" type="date" class="form-input" value="{{ date('Y-m-t') }}"></div>
           </div>
+          {{-- Solo para «Ventas por cliente y artículo» --}}
+          <div id="filtros-articulos" class="hidden w-full"><div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+            <div class="min-w-0"><label class="form-label" for="f-articulo">Artículo</label><input id="f-articulo" type="search" class="form-input" placeholder="Descripción…" autocomplete="off"></div>
+            <div class="min-w-0 lg:w-44"><label class="form-label" for="f-provincia">Provincia</label>
+              <select id="f-provincia" class="form-select" data-buscable><option value="">Todas</option>
+                @foreach($provincias as $p)<option value="{{ $p->CODIGO ?? '' }}">{{ $p->DESCRIPCION ?? '' }}</option>@endforeach
+              </select></div>
+            <div class="min-w-0 lg:w-44"><label class="form-label" for="f-poblacion">Población</label>
+              <select id="f-poblacion" class="form-select" data-buscable data-vacio="Elige antes una provincia."><option value="">Todas</option></select></div>
+            <div class="min-w-0 lg:w-44"><label class="form-label" for="f-seccion">Sección</label>
+              <select id="f-seccion" class="form-select" data-buscable><option value="">Todas</option>
+                @foreach($secciones as $s)<option value="{{ trim((string) ($s->CODIGO ?? '')) }}">{{ $s->DESCRIPCION ?? '' }}</option>@endforeach
+              </select></div>
+            <div class="min-w-0 lg:w-44"><label class="form-label" for="f-grupo">Grupo</label>
+              <select id="f-grupo" class="form-select" data-buscable data-vacio="Elige antes una sección."><option value="">Todos</option></select></div>
+          </div></div>
           <button id="btn-buscar" type="button" onclick="buscar()" class="btn btn-secondary hidden min-h-[40px] lg:inline-flex" title="Volver a cargar">@include('partials.icon', ['name' => 'refresh']) Refrescar</button>
         </div>
       </div>
@@ -113,7 +133,10 @@
     marcarPeriodo();
     try { sessionStorage.setItem('listados', JSON.stringify([$desde.val(), $hasta.val()])); } catch (e) {}
     if (actual) CRM.listado('#div-listado-content', '{{ route('listados.index') }}/' + actual,
-      { fecha_desde: $desde.val(), fecha_hasta: $hasta.val() }, 'Error al cargar el listado. Inténtalo de nuevo.');
+      $.extend({ fecha_desde: $desde.val(), fecha_hasta: $hasta.val() }, actual === 'ventas-articulos' ? {
+        articulo: $('#f-articulo').val(), provincia: $('#f-provincia').val(), poblacion: $('#f-poblacion').val(),
+        seccion: $('#f-seccion').val(), grupo: $('#f-grupo').val()
+      } : {}), 'Error al cargar el listado. Inténtalo de nuevo.');
   };
   function mostrar() {
     var $a = $('[data-listado]').removeAttr('aria-current').filter(function () { return '#' + this.getAttribute('data-listado') === location.hash; });
@@ -126,11 +149,21 @@
     $('#div-listado').toggleClass('hidden', !actual);
     $('#listado-title').text($a.attr('data-titulo') || '');
     $('#caja-hasta').toggleClass('hidden', actual === 'clientes');   // solo admite «ventas desde»
+    $('#filtros-articulos').toggleClass('hidden', actual !== 'ventas-articulos');
     window.scrollTo(0, 0);
     if (actual) buscar();
   }
 
   try { var g = JSON.parse(sessionStorage.getItem('listados')); if (g) { $desde.val(g[0]); $hasta.val(g[1]); } } catch (e) {}
+  CRM.provinciaPoblacion('#f-provincia', '#f-poblacion');
+  // Sección → sus grupos (se vacía el grupo al momento)
+  $('#f-seccion').on('change', function () {
+    var v = this.value, $g = $('#f-grupo').html('<option value="">Todos</option>');
+    if (v) $.getJSON('{{ route("listados.grupos") }}', { seccion: v }, function (grupos) {
+      if ($('#f-seccion').val() !== v) return;
+      grupos.forEach(function (g) { $('<option>').val(g.codigo).text(g.nombre).appendTo($g); });
+    });
+  });
   CRM.autoFiltros('filtros-listados', buscar);
   $(window).on('hashchange', mostrar);
   $(mostrar);

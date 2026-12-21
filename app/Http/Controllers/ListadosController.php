@@ -95,6 +95,50 @@ class ListadosController extends Controller
                 ['VENTAS', 'Ventas', 'money'],
             ],
         ],
+        // Procedimiento RELLENA_TPMLSTMESES_COMPARATIVA: una fila por año con ventas (VTA), beneficio (BFO),
+        // unidades (CAN) y litros de cada mes. tipo = 0, como la web antigua (listado_ventas_comparativa_anual.php)
+        'comparativa-anual' => [
+            'titulo'   => 'Comparativa anual de ventas por meses',
+            'endpoint' => 'obtenerVentasComparativaAnual',
+            'filtros'  => ['tipo' => 0],
+            'vista'    => 'listados.comparativa',
+            'columnas' => [],
+        ],
+        'ventas-provincias-anual' => [
+            'titulo'   => 'Ventas anuales por provincia (3 años)',
+            'endpoint' => 'obtenerVentasProvinciaAnual',
+            'columnas' => [
+                ['PROVINCIA', 'Provincia', 'text'],
+                ['ANO_ACTUAL', 'Año actual', 'money'],
+                ['ANO_ANTERIOR1', 'Año anterior', 'money'],
+                ['ANO_ANTERIOR2', 'Hace 2 años', 'money'],
+            ],
+        ],
+        'ventas-clientes-anual' => [
+            'titulo'   => 'Ventas anuales por cliente (3 años)',
+            'endpoint' => 'obtenerVentasClientesAnual',
+            'filtros'  => ['descripcion' => ''],
+            'columnas' => [
+                ['CLIENTE', 'Cliente', 'text'],
+                ['ANO_ACTUAL', 'Año actual', 'money'],
+                ['ANO_ANTERIOR1', 'Año anterior', 'money'],
+                ['ANO_ANTERIOR2', 'Hace 2 años', 'money'],
+            ],
+        ],
+        // Filtros propios (artículo, provincia, población, sección o grupo): ver filtrosArticulos()
+        'ventas-articulos' => [
+            'titulo'   => 'Ventas por cliente y artículo',
+            'endpoint' => 'obtenerListadoVentasClientesArticulos',
+            'paginar'  => 25,
+            'columnas' => [
+                ['CLIENTE', 'Código', 'cliente'],
+                ['DES_CLIENTE', 'Cliente', 'text'],
+                ['ARTICULO', 'Artículo', 'text'],
+                ['DES_ARTICULO', 'Descripción', 'text'],
+                ['TOTAL_CANTIDAD', 'Unidades', 'int'],
+                ['TIMPORTEBASE', 'Base imponible', 'money'],
+            ],
+        ],
         'facturas-clientes' => [
             'titulo'   => 'Facturas clientes',
             'endpoint' => 'obtenerFacturasClientes',
@@ -115,7 +159,10 @@ class ListadosController extends Controller
     {
         $comercial = session('comercial_id');
         $listados  = self::LISTADOS;
-        return view('listados.index', compact('comercial', 'listados'));
+        $provincias = $this->api->provinciasRecordadas();
+        $secciones  = $this->api->obtenerSecciones();
+
+        return view('listados.index', compact('comercial', 'listados', 'provincias', 'secciones'));
     }
 
     public function ver(Request $request, string $tipo)
@@ -127,10 +174,17 @@ class ListadosController extends Controller
             'fecha_desde' => $desde,
             'fecha_hasta' => $hasta,
             'comercial'   => (int) session('comercial_id'),
-        ];
+        ] + ($def['filtros'] ?? []);
+        if ($tipo === 'ventas-articulos') {
+            $filtros += $this->filtrosArticulos($request);
+        }
 
         $res     = $this->api->listado($def['endpoint'], $filtros);
         $filas   = $this->filas($tipo, $res);
+
+        if (isset($def['vista'])) {
+            return view($def['vista'], ['filas' => $filas, 'error' => $res === null]);
+        }
         $resumen = [];
 
         if ($tipo === 'control-visitas') {
@@ -149,8 +203,44 @@ class ListadosController extends Controller
             'columnas' => $def['columnas'],
             'filas'    => $filas,
             'resumen'  => $resumen,
+            'paginar'  => $def['paginar'] ?? 0,
             'error'    => $res === null,
         ]);
+    }
+
+    /** Grupos de una sección (opciones del filtro «Grupo» de Ventas por cliente y artículo). */
+    public function grupos(Request $request)
+    {
+        $seccion = trim((string) $request->query('seccion', ''));
+
+        return response()->json($seccion === '' ? [] : collect($this->api->obtenerGruposSeccion($seccion))
+            ->map(fn ($g) => ['codigo' => trim((string) ($g->CODIGO ?? '')), 'nombre' => trim((string) ($g->DESCRIPCION ?? $g->CODIGO ?? ''))])
+            ->values());
+    }
+
+    /**
+     * Filtros de obtenerListadoVentasClientesArticulos. La API usa «Todas» para no filtrar y
+     * s_g_f = 1 sección, 2 grupo (3 familia, sin lista en la API) con su código en codigo_s_g_f.
+     */
+    private function filtrosArticulos(Request $request): array
+    {
+        $seccion = trim((string) $request->input('seccion', ''));
+        $grupo   = trim((string) $request->input('grupo', ''));
+        [$sgf, $codigo] = match (true) {
+            $grupo !== ''   => [2, $grupo],
+            $seccion !== '' => [1, $seccion],
+            default          => ['Todas', 'Todas'],
+        };
+
+        return [
+            'descripcion_articulo' => trim((string) $request->input('articulo', '')),
+            'provincia'            => $request->input('provincia') ?: 'Todas',
+            'poblacion'            => $request->input('poblacion') ?: 'Todas',
+            's_g_f'                => $sgf,
+            'codigo_s_g_f'         => $codigo,
+            'tipo_orden'           => 1,     // por cliente y artículo
+            'orden_asc_desc'       => 1,
+        ];
     }
 
     public function clientes(Request $request)
