@@ -38,7 +38,7 @@
 
   @foreach($medidas as $m => [$texto, $euros])
   <div data-tabla-medida="{{ $m }}" @class(['table-wrapper mt-3', 'hidden' => $m !== 'VTA'])>
-    <table class="crm-table tabla-densa" data-tabla="no" data-tabla-movil="no">
+    <table class="crm-table tabla-densa" data-tabla-movil="no" data-sin-buscador>
       <thead>
         <tr>
           <th>Mes</th>
@@ -47,10 +47,10 @@
         </tr>
       </thead>
       <tbody>
-        @foreach($meses as $mes => $corto)
+        @foreach(array_keys($meses) as $nMes => $mes) @php $corto = $meses[$mes]; @endphp
         @php $v = $prev ? $var($val($ult, $mes, $m), $val($prev, $mes, $m)) : null; @endphp
         <tr>
-          <td class="text-sm font-medium"><span title="{{ ucfirst(mb_strtolower($mes)) }}">{{ $corto }}</span></td>
+          <td class="text-sm font-medium" data-orden="{{ $nMes + 1 }}"><span title="{{ ucfirst(mb_strtolower($mes)) }}">{{ $corto }}</span></td>
           @foreach($anios as $a)
             <td class="td-right font-mono text-xs sm:text-sm whitespace-nowrap">{{ $fmt($val($a, $mes, $m), $euros) }}</td>
           @endforeach

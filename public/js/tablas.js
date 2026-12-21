@@ -24,6 +24,8 @@
  * Filtros de la pantalla: con data-filtrable, marcar tr.__fuera = true en las filas que sobran y lanzar
  *  el evento «crm:filtrar» en la tabla (ver solicitudes/index). Se combina con el buscador y las páginas.
  * Valor de orden explícito en una celda: <td data-orden="20261217">.
+ * Sin buscador (solo ordenar): data-sin-buscador. Tablas agrupadas (un <tbody> por grupo con su fila
+ *  .fila-grupo): data-agrupada; ordena dentro de cada grupo y los grupos entre sí (ver listados/clientes-provincia).
  */
 (function () {
   'use strict';
@@ -96,9 +98,58 @@
     });
   }
 
+  // ── Tablas agrupadas (data-agrupada): cada <tbody> es un grupo; su primera fila (.fila-grupo) lleva el
+  //    nombre y los totales del grupo. Ordenar una columna ordena las filas dentro de cada grupo y los
+  //    grupos entre sí por la misma columna de su fila de grupo (nombre del grupo, subtotal…).
+  function mejorarAgrupada(tabla) {
+    if (tabla.__crmTabla || !tabla.tHead || !tabla.tHead.rows.length) return;
+    tabla.__crmTabla = true;
+    var ths = Array.prototype.slice.call(tabla.tHead.rows[tabla.tHead.rows.length - 1].cells);
+    var estado = { col: null, asc: true };
+    function ordenarPor(filas, i, asc) {
+      return filas.map(function (tr, pos) { return { tr: tr, v: valor(tr.cells[i]), pos: pos }; })
+        .sort(function (a, b) {
+          if (a.v === null || b.v === null) return comparar(a.v, b.v) || a.pos - b.pos;
+          return (asc ? comparar(a.v, b.v) : comparar(b.v, a.v)) || a.pos - b.pos;
+        }).map(function (o) { return o.tr; });
+    }
+    function ordenar(i) {
+      estado.asc = estado.col === i ? !estado.asc : true;
+      estado.col = i;
+      var grupos = Array.prototype.slice.call(tabla.tBodies);
+      grupos.forEach(function (tb) {
+        var filas = Array.prototype.filter.call(tb.rows, function (tr) { return !tr.classList.contains('fila-grupo'); });
+        ordenarPor(filas, i, estado.asc).forEach(function (tr) { tb.appendChild(tr); });
+      });
+      var cabeceras = grupos.map(function (tb) { var c = tb.querySelector('tr.fila-grupo'); c.__tb = tb; return c; });
+      var pie = tabla.tFoot || null;
+      ordenarPor(cabeceras, i, estado.asc).forEach(function (c) { tabla.insertBefore(c.__tb, pie); });
+      ths.forEach(function (th, j) {
+        if (!th.classList.contains('th-ordenable')) return;
+        th.setAttribute('aria-sort', j === i ? (estado.asc ? 'ascending' : 'descending') : 'none');
+        th.querySelector('.th-flecha').textContent = j === i ? (estado.asc ? '▲' : '▼') : '↕';
+        th.classList.toggle('th-activa', j === i);
+      });
+    }
+    ths.forEach(function (th, i) {
+      var etiqueta = th.textContent.replace(/\s+/g, ' ').trim();
+      if (!etiqueta || th.getAttribute('data-orden') === 'no') return;
+      th.classList.add('th-ordenable');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('role', 'button');
+      th.setAttribute('aria-sort', 'none');
+      th.title = 'Ordenar por ' + etiqueta.toLowerCase();
+      var flecha = document.createElement('span');
+      flecha.className = 'th-flecha'; flecha.setAttribute('aria-hidden', 'true'); flecha.textContent = '↕';
+      th.appendChild(flecha);
+      th.addEventListener('click', function () { ordenar(i); });
+      th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ordenar(i); } });
+    });
+  }
   // ── Mejora de una tabla ─────────────────────────────────────────────────
   function mejorar(tabla) {
     prepararMovil(tabla);
+    if (tabla.hasAttribute('data-agrupada')) { mejorarAgrupada(tabla); return; }
     if (tabla.__crmTabla || tabla.closest('[data-tabla="no"]')) return;
     var thead = tabla.tHead, tbody = tabla.tBodies[0];
     if (!thead || !tbody || !thead.rows.length) return;
@@ -209,7 +260,7 @@
     if (filtrable) tabla.addEventListener('crm:filtrar', refrescar);
 
     // ── Barra: buscador + ordenar (móvil) ──
-    var conBuscador = datos.length >= MIN_FILAS_BUSCADOR;
+    var conBuscador = datos.length >= MIN_FILAS_BUSCADOR && !tabla.hasAttribute('data-sin-buscador');
     var ordenMovil = columnas.length && (tarjetas || tabla.classList.contains('crm-table-movil'));
     var conPaginas = porPagina > 0 && (datos.length > porPagina || base > 0 || hayMas);
     if (conBuscador || filtrable) {

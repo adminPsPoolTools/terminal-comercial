@@ -47,12 +47,12 @@
 
   {{-- Por clientes: provincia con subtotal y sus clientes debajo --}}
   <div data-vista-tabla="clientes" class="table-wrapper mt-3">
-    <table class="crm-table" data-tabla="no" data-tabla-movil="no">
+    <table class="crm-table" data-agrupada data-tabla-movil="no">
       <thead><tr><th>Cliente</th><th class="td-right">Base imponible</th></tr></thead>
       @foreach($grupos as $i => $g)
       <tbody data-grupo="{{ $i }}" data-importe="{{ $g['total'] }}" data-clientes="{{ $g['clientes']->count() }}">
-        <tr class="bg-marca-50">
-          <td class="!whitespace-normal">
+        <tr class="fila-grupo bg-marca-50">
+          <td class="!whitespace-normal" data-orden="{{ $g['provincia'] === 'Sin provincia' ? '' : $g['provincia'] }}">
             <span class="font-head font-semibold text-marca-900">{{ $g['provincia'] }}</span>
             <span class="ml-1 text-xs text-slate-500">{{ $g['clientes']->count() }} {{ $g['clientes']->count() === 1 ? 'cliente' : 'clientes' }}</span>
           </td>
@@ -61,7 +61,7 @@
         @foreach($g['clientes'] as $f)
         @php $cod = $codigo($f); @endphp
         <tr>
-          <td class="!whitespace-normal">
+          <td class="!whitespace-normal" data-orden="{{ trim((string) ($f->DESCRIPCION ?? '')) }}">
             @if($cod !== '')
               <a href="{{ route('clientes.detalle', $cod) }}" class="text-sm text-slate-900 hover:text-marca-700 hover:underline">{{ trim((string) ($f->DESCRIPCION ?? '')) ?: 'Cliente ' . $cod }}</a>
               <span class="ml-1 font-mono text-xs text-slate-400">{{ $cod }}</span>
@@ -79,7 +79,7 @@
 
   {{-- Solo totales: una fila por provincia --}}
   <div data-vista-tabla="totales" class="table-wrapper mt-3 hidden">
-    <table class="crm-table" data-tabla="no" data-tabla-movil="no">
+    <table class="crm-table" data-tabla-movil="no" data-sin-buscador data-filtrable>
       <thead><tr><th>Provincia</th><th class="td-right">Clientes</th><th class="td-right">Total</th><th class="td-right">%</th></tr></thead>
       <tbody>
         @foreach($grupos as $i => $g)
@@ -114,7 +114,10 @@
   });
   $('#cp-provincia').on('change', function () {
     var g = this.value;
-    $raiz.find('[data-grupo]').each(function () { this.style.display = g === '' || this.getAttribute('data-grupo') === g ? '' : 'none'; });
+    $raiz.find('tbody[data-grupo]').each(function () { this.style.display = g === '' || this.getAttribute('data-grupo') === g ? '' : 'none'; });
+    var tot = $raiz.find('[data-vista-tabla="totales"] table')[0];      // filtro de tablas.js (data-filtrable)
+    $(tot).find('tbody tr[data-grupo]').each(function () { this.__fuera = g !== '' && this.getAttribute('data-grupo') !== g; });
+    tot.dispatchEvent(new Event('crm:filtrar'));
     var $sel = $raiz.find('tbody[data-grupo="' + g + '"]');
     $raiz.find('[data-resumen]').text(g === '' ? resumen : $sel.attr('data-clientes') + ' clientes');
     $raiz.find('[data-total]').text(g === '' ? total : eur(+$sel.attr('data-importe')));

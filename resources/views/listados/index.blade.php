@@ -108,6 +108,7 @@
 <script>
 (function () {
   var actual = null, $desde = $('#inp-desde'), $hasta = $('#inp-hasta');
+  window.listadoExtra = {};
 
   // ── Periodo ──
   function iso(a, m, d) { var f = new Date(a, m, d); return f.getFullYear() + '-' + ('0' + (f.getMonth() + 1)).slice(-2) + '-' + ('0' + f.getDate()).slice(-2); }
@@ -133,13 +134,14 @@
     marcarPeriodo();
     try { sessionStorage.setItem('listados', JSON.stringify([$desde.val(), $hasta.val()])); } catch (e) {}
     if (actual) CRM.listado('#div-listado-content', '{{ route('listados.index') }}/' + actual,
-      $.extend({ fecha_desde: $desde.val(), fecha_hasta: $hasta.val() }, actual === 'ventas-articulos' ? {
+      $.extend({ fecha_desde: $desde.val(), fecha_hasta: $hasta.val() }, window.listadoExtra, actual === 'ventas-articulos' ? {
         articulo: $('#f-articulo').val(), provincia: $('#f-provincia').val(), poblacion: $('#f-poblacion').val(),
         seccion: $('#f-seccion').val(), grupo: $('#f-grupo').val()
       } : {}), 'Error al cargar el listado. Inténtalo de nuevo.');
   };
   function mostrar() {
     var $a = $('[data-listado]').removeAttr('aria-current').filter(function () { return '#' + this.getAttribute('data-listado') === location.hash; });
+    if (($a.attr('data-listado') || null) !== actual) window.listadoExtra = {};   // opciones del propio listado (p. ej. agrupar)
     actual = $a.attr('data-listado') || null;
     $a.attr('aria-current', 'true');
     // Móvil y tablet: o el menú o el resultado, nunca los dos

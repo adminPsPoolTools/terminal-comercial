@@ -261,7 +261,7 @@ CRM.listado = function (destino, url, datos, mensajeError) {
   $d.html(CRM.cargando());
   var esta = $.get(url, datos);
   $d.data('peticion', esta);
-  esta.done(function (html) { $d.html(html); })
+  esta.done(function (html) { $d.html(html); if (CRM.selectores) CRM.selectores(); })
     .fail(function (x, motivo) { if (motivo !== 'abort') $d.html($('<div class="empty-state">').text(mensajeError)); })
     .always(function () { if ($d.data('peticion') === esta) { $d.removeData('peticion'); if (btn) btn.disabled = false; } });
 };

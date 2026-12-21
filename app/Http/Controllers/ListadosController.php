@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ApiService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class ListadosController extends Controller
 {
@@ -27,7 +28,12 @@ class ListadosController extends Controller
         ],
         'ventas-secciones' => [
             'titulo'   => 'Ventas artículos por secciones',
-            'endpoint' => 'obtenerVentasSecciones',
+            // obtenerVentasSeccionesDetalle añade grupo, familia y unidades (docs/api-listados.md);
+            // mientras la API no la tenga se usa obtenerVentasSecciones (solo por sección)
+            'endpoint'    => 'obtenerVentasSeccionesDetalle',
+            'alternativo' => 'obtenerVentasSecciones',
+            'vista'       => 'listados.secciones',
+            'cache'       => 300,   // cambiar de agrupación (sección, grupo, familia) no vuelve a consultar
             'columnas' => [
                 ['DESCRIPCION_SECCION', 'Sección', 'text'],
                 ['ARTICULO', 'Artículo', 'text'],
@@ -180,11 +186,16 @@ class ListadosController extends Controller
             $filtros += $this->filtrosArticulos($request);
         }
 
-        $res     = $this->api->listado($def['endpoint'], $filtros);
+        [$res, $endpoint] = $this->pedir($def, $filtros);
         $filas   = $this->filas($tipo, $res);
 
         if (isset($def['vista'])) {
-            return view($def['vista'], ['filas' => $filas, 'error' => $res === null]);
+            return view($def['vista'], [
+                'filas'    => $filas,
+                'error'    => $res === null,
+                'detalle'  => $endpoint === $def['endpoint'],   // false: la API aún no tiene la versión con grupo y familia
+                'agrupar'  => in_array($request->input('agrupar'), ['seccion', 'grupo', 'familia'], true) ? $request->input('agrupar') : 'seccion',
+            ]);
         }
         $resumen = [];
 
@@ -207,6 +218,24 @@ class ListadosController extends Controller
             'paginar'  => $def['paginar'] ?? 0,
             'error'    => $res === null,
         ]);
+    }
+
+    /** Llama al endpoint del listado (o al alternativo si el primero falla). Devuelve [respuesta, endpoint usado]. */
+    private function pedir(array $def, array $filtros): array
+    {
+        foreach (array_filter([$def['endpoint'], $def['alternativo'] ?? null]) as $endpoint) {
+            $clave = 'listado:' . md5($endpoint . json_encode($filtros));
+            $res = isset($def['cache']) ? Cache::get($clave) : null;
+            $res ??= $this->api->listado($endpoint, $filtros);
+            if ($res !== null) {
+                if (isset($def['cache'])) {
+                    Cache::put($clave, $res, $def['cache']);
+                }
+                return [$res, $endpoint];
+            }
+        }
+
+        return [null, null];
     }
 
     /** Grupos de una sección (opciones del filtro «Grupo» de Ventas por cliente y artículo). */
