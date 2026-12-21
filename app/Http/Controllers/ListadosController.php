@@ -147,6 +147,7 @@ class ListadosController extends Controller
             ],
         ],
         'facturas-clientes' => [
+            'oculto'   => true,   // fuera del menú de momento (se puede volver a mostrar quitando esta línea)
             'titulo'   => 'Facturas clientes',
             'endpoint' => 'obtenerFacturasClientes',
             'columnas' => [

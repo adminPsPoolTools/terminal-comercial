@@ -17,7 +17,6 @@
       'ventas-clientes-anual' => ['Clientes · 3 años', 'users'],
       'ranking-ventas'    => ['Top 10 ventas', 'dollar'],
       'ventas-articulos'  => ['Clientes y artículos', 'shopping-cart'],
-      'facturas-clientes' => ['Facturas', 'file-text'],
     ],
     'Clientes' => [
       'clientes-nuevos' => ['Clientes nuevos', 'plus'],
@@ -28,6 +27,7 @@
       'ranking-visitas' => ['Top 10 visitas', 'briefcase'],
     ],
   ];
+  $listados = array_filter($listados, fn ($d) => empty($d['oculto']));   // 'oculto' => true en ListadosController::LISTADOS
   $titulos = array_map(fn ($d) => $d['titulo'], $listados) + ['clientes' => 'Listado de clientes'];
   // Un listado nuevo en el controlador sale aunque no se haya colocado en un grupo
   foreach (array_diff_key($titulos, ...array_values($grupos)) as $slug => $titulo) {
