@@ -35,7 +35,7 @@ class GastosController extends Controller
             'comentario'     => $request->input('comentario', ''),
             'tipo_gasto'     => $request->input('tipo_gasto', '0'),
             'medio_cobro'    => $request->input('medio_cobro', '0'),
-            'pagado'         => '0',   // todos: el filtro de documento se aplica aquí debajo
+            'pagado'         => '0',   // todos (ApiService::obtenerGastos los pide pagados y no pagados por separado); el filtro de documento se aplica aquí debajo
         ];
 
         $gastos = $this->api->obtenerGastos($filtros, $request->boolean('refrescar'));
