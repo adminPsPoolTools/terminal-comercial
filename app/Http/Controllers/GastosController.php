@@ -35,17 +35,18 @@ class GastosController extends Controller
             'comentario'     => $request->input('comentario', ''),
             'tipo_gasto'     => $request->input('tipo_gasto', '0'),
             'medio_cobro'    => $request->input('medio_cobro', '0'),
-            'pagado'         => '0',   // todos (ApiService::obtenerGastos los pide pagados y no pagados por separado); el filtro de documento se aplica aquí debajo
+            // Filtro «Documento» = campo PAGADO (S/N). La API traduce pagado=1 → 'S' y pagado=2 → 'N';
+            // «Todos» (0) lo resuelve ApiService::obtenerGastos pidiendo las dos y juntándolas.
+            'pagado'         => match (strtoupper(trim((string) $request->input('documento', 'T')))) {
+                'S' => '1',
+                'N' => '2',
+                default => '0',
+            },
         ];
 
         $gastos = $this->api->obtenerGastos($filtros, $request->boolean('refrescar'));
         foreach ($gastos as $g) {
             $g->conDocumento = self::conDocumento($g);
-        }
-        // S = con documento, N = sin documento; T (Todos), vacío o cualquier otro valor = todos
-        $documento = strtoupper(trim((string) $request->input('documento', 'T')));
-        if (in_array($documento, ['S', 'N'], true)) {
-            $gastos = array_values(array_filter($gastos, fn ($g) => $g->conDocumento === ($documento === 'S')));
         }
 
         return view('gastos.list', compact('gastos', 'comercial'));
@@ -160,10 +161,10 @@ class GastosController extends Controller
         ]);
     }
 
-    /** Check interno activado o, en gastos anteriores a él, que la API diga que hay archivos. */
+    /** Con documento = PAGADO 'S' (el mismo campo por el que filtra la API). */
     private static function conDocumento(object $gasto): bool
     {
-        return ($gasto->PAGADO ?? 'N') === 'S' || ! empty($gasto->tieneArchivos);
+        return strtoupper(trim((string) ($gasto->PAGADO ?? 'N'))) === 'S';
     }
 
     private function esAdmin(): bool
