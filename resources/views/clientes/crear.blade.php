@@ -33,7 +33,9 @@
 
         <div>
           <label class="form-label">CIF / NIF</label>
-          <input type="text" name="cif" value="{{ old('cif') }}" class="form-input">
+          <input type="text" name="cif" id="cli-cif" value="{{ old('cif') }}" autocomplete="off"
+                 class="form-input @error('cif') border-red-400 @enderror">
+          <p id="cli-cif-aviso" class="text-red-600 text-xs mt-1 break-words {{ $errors->has('cif') ? '' : 'hidden' }}">{{ $errors->first('cif') }}</p>
         </div>
 
         <div>
@@ -248,9 +250,36 @@
     {{-- Acciones --}}
     <div class="flex items-center justify-end gap-3 pb-4">
       <a href="{{ route('clientes.index') }}" class="btn btn-secondary">Cancelar</a>
-      <button type="submit" class="btn btn-primary">Guardar cliente</button>
+      <button type="submit" id="cli-guardar" class="btn btn-primary">Guardar cliente</button>
     </div>
 
   </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+// Aviso de CIF repetido mientras se escribe (el servidor lo vuelve a comprobar al guardar)
+$(function () {
+  var $cif = $('#cli-cif'), $aviso = $('#cli-cif-aviso'), $btn = $('#cli-guardar'), ultimo = null, espera, peticion;
+  function normal(v) { return (v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function mostrar(texto) {
+    $aviso.text(texto || '').toggleClass('hidden', !texto);
+    $cif.toggleClass('border-red-400', !!texto);
+    $btn.prop('disabled', !!texto).toggleClass('opacity-60', !!texto);
+  }
+  function comprobar() {
+    var v = normal($cif.val());
+    if (v === ultimo) return;
+    ultimo = v;
+    if (peticion) peticion.abort();
+    if (v.length < 5) { mostrar(''); return; }
+    peticion = $.getJSON('{{ route('clientes.comprobar-cif') }}', { cif: $cif.val() })
+      .done(function (d) { if (normal($cif.val()) === v) mostrar(d.aviso); });
+  }
+  $cif.on('input', function () { clearTimeout(espera); espera = setTimeout(comprobar, 600); })
+      .on('change blur', function () { clearTimeout(espera); comprobar(); });
+  if ($cif.val()) comprobar();
+});
+</script>
+@endpush

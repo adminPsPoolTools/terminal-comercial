@@ -159,6 +159,21 @@ class ClientesController extends Controller
                 ->with('error', 'El alta de este cliente ya se está guardando. Espera unos segundos y búscalo en el listado antes de volver a crearlo.');
         }
 
+        // No se puede dar de alta un CIF que ya tiene otro cliente (de cualquier comercial)
+        if (trim((string) $request->input('cif')) !== '') {
+            $repetidos = $this->api->clientesConCif($request->input('cif'));
+            $aviso = $repetidos === null
+                ? 'No se ha podido comprobar si el CIF ya existe (sin conexión con la API). Inténtalo de nuevo en unos minutos.'
+                : ($repetidos ? self::avisoCifRepetido($repetidos) : null);
+
+            if ($aviso) {
+                if ($clave) {
+                    Cache::forget($clave);
+                }
+                return back()->withInput()->withErrors(['cif' => $aviso])->with('error', $aviso);
+            }
+        }
+
         $resultado = $this->api->crearCliente($datos);
 
         if ($resultado && !empty($resultado->codigo)) {
@@ -479,6 +494,24 @@ class ClientesController extends Controller
         }
 
         return $fallos;
+    }
+
+    /** Aviso en el formulario de alta mientras se escribe el CIF: ¿ya lo tiene otro cliente? */
+    public function comprobarCif(Request $request)
+    {
+        $repetidos = $this->api->clientesConCif((string) $request->query('cif', ''));
+
+        return response()->json([
+            'comprobado' => $repetidos !== null,
+            'aviso'      => $repetidos ? self::avisoCifRepetido($repetidos) : null,
+        ]);
+    }
+
+    protected static function avisoCifRepetido(array $repetidos): string
+    {
+        $lista = implode(', ', array_map(fn ($c) => "{$c['codigo']} – {$c['nombre']}", array_slice($repetidos, 0, 3)));
+
+        return 'Ya existe un cliente con este CIF (' . $lista . '). No se puede dar de alta otra vez: búscalo en el listado de clientes.';
     }
 
     /** Código de cliente sin espacios ni decimales a cero ("11626.000000" → "11626"). */

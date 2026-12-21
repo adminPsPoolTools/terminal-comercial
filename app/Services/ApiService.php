@@ -398,6 +398,49 @@ class ApiService
         return $this->getArray('obtenerListadoClientes', $filtros);
     }
 
+    /** CIF sin espacios, guiones ni puntos, en mayúsculas y sin el prefijo de país «ES». */
+    public static function normalizarCif(?string $cif): string
+    {
+        $cif = preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $cif));
+
+        return strlen($cif) > 9 && str_starts_with($cif, 'ES') ? substr($cif, 2) : $cif;
+    }
+
+    /**
+     * Clientes (de cualquier comercial) que ya tienen este CIF: [['codigo' => …, 'nombre' => …], …].
+     * Devuelve null si no se ha podido comprobar (API caída o con error).
+     */
+    public function clientesConCif(string $cif): ?array
+    {
+        $buscado = self::normalizarCif($cif);
+        if (strlen($buscado) < 5) {
+            return [];
+        }
+
+        // filtrarPorNombre busca con LIKE en CLIENTES.CIF: se busca por la parte numérica para encontrar
+        // también los guardados con letra separada o prefijo («B-12345678», «ES B12345678») y se compara
+        // después normalizado.
+        preg_match_all('/\d+/', $buscado, $m);
+        usort($m[0], fn ($a, $b) => strlen($b) <=> strlen($a));
+        $filtro = strlen($m[0][0] ?? '') >= 5 ? $m[0][0] : $buscado;
+
+        $r = $this->performRequest('GET', $this->makeApiUrl('filtrarPorNombre'), ['comercial' => 0, 'filtro' => $filtro]);
+        if (! $r['ok'] || $r['decoded'] === null) {
+            return null;
+        }
+
+        $iguales = [];
+        foreach ($this->normalizeList($r['decoded']) as $c) {
+            $c = (array) $c;
+            if (self::normalizarCif($c['CIF'] ?? $c['cif'] ?? '') === $buscado) {
+                $codigo = preg_replace('/\.0+$/', '', trim((string) ($c['CODIGO'] ?? $c['codigo'] ?? '')));
+                $iguales[$codigo] = ['codigo' => $codigo, 'nombre' => trim((string) ($c['DESCRIPCION'] ?? $c['descripcion'] ?? ''))];
+            }
+        }
+
+        return array_values($iguales);
+    }
+
     /** Todos los clientes del comercial (el listado de Clientes sin filtros), guardado 10 min: buscador de «Nueva solicitud» y «Nueva visita». */
     public function clientesDelComercial(int $comercial): array
     {

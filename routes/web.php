@@ -65,6 +65,7 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/clientes/list',               [ClientesController::class, 'list'])->name('clientes.list');
     Route::get('/clientes/buscar',             [ClientesController::class, 'buscarJson'])->name('clientes.buscar');
     Route::get('/clientes/crear',              [ClientesController::class, 'crear'])->name('clientes.crear');
+    Route::get('/clientes/comprobar-cif',      [ClientesController::class, 'comprobarCif'])->name('clientes.comprobar-cif');
     Route::post('/clientes',                   [ClientesController::class, 'store'])->name('clientes.store');
     Route::get('/clientes/{codigo}/editar',    [ClientesController::class, 'editar'])->name('clientes.editar');
     Route::post('/clientes/{codigo}/actualizar', [ClientesController::class, 'update'])->name('clientes.update');
