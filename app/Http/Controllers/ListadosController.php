@@ -17,6 +17,7 @@ class ListadosController extends Controller
         'ventas-clientes' => [
             'titulo'   => 'Ventas clientes por provincias',
             'endpoint' => 'obtenerVentasClientesProvincias',
+            'vista'    => 'listados.clientes-provincia',   // agrupado: por clientes o solo totales
             'columnas' => [
                 ['PROVINCIA', 'Provincia', 'text'],
                 ['CODIGO', 'Código', 'cliente'],
