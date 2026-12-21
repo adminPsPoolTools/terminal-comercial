@@ -84,6 +84,61 @@ class SolicitudesController extends Controller
             ->map(fn ($c) => trim((string) ($c->CORREO ?? '')))->filter()->unique()->values());
     }
 
+    /**
+     * Buscador de expedientes para asignarlo a la solicitud (JSON).
+     * Por número abre ese expediente; por texto busca en la descripción (buscarExpedientes, desde 2000).
+     */
+    public function expedientes(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2 && ! ctype_digit($q)) {
+            return response()->json(['expedientes' => [], 'total' => 0]);
+        }
+
+        $filas = [];
+        if (ctype_digit($q) && ($e = $this->api->obtenerExpediente($q)) && ! empty($e->CODIGO)) {
+            $filas[] = $e;
+        }
+        $filas = array_merge($filas, $this->api->buscarExpedientes([
+            'cliente'       => '',
+            'fecha_desde'   => '2000-01-01',
+            'descripcion'   => mb_strtoupper($q),     // la API compara UPPER(descripcion) LIKE '%texto%'
+            'comercial'     => (int) session('comercial_id'),
+            'provincia'     => '',
+            'poblacion'     => '',
+            'estado'        => '0',
+            'com_asig'      => '0',
+            'cliente_presu' => '',
+            'cliente_asign' => '',
+        ]));
+
+        $lista = collect($filas)
+            ->map(fn ($e) => [
+                'codigo'      => ClientesController::codigoCliente($e->CODIGO ?? ''),
+                'descripcion' => trim((string) ($e->DESCRIPCION ?? '')),
+                'fecha'       => ! empty($e->FECHA_ALTA) && strtotime($e->FECHA_ALTA) ? date('d/m/Y', strtotime($e->FECHA_ALTA)) : '',
+                'estado'      => trim((string) ($e->ESTADO ?? '')),
+            ])
+            ->filter(fn ($e) => preg_match('/[1-9]/', $e['codigo']))
+            ->unique('codigo')
+            ->sortByDesc(fn ($e) => (int) $e['codigo'])
+            ->values();
+
+        return response()->json(['expedientes' => $lista->take(20)->all(), 'total' => $lista->count()]);
+    }
+
+    /** Código y descripción del expediente asignado a la solicitud (null si no tiene). */
+    private function expedienteDe($codigo): ?array
+    {
+        $codigo = ClientesController::codigoCliente($codigo ?? '');
+        if (! preg_match('/[1-9]/', $codigo)) {
+            return null;
+        }
+        $e = $this->api->obtenerExpediente($codigo);
+
+        return ['codigo' => $codigo, 'descripcion' => trim((string) ($e->DESCRIPCION ?? ''))];
+    }
+
     public function store(Request $request)
     {
         $request->validate(['cliente' => ['required']] + $this->reglasCampos() + self::REGLAS_ARCHIVOS, self::MENSAJES, self::CAMPOS);
@@ -109,7 +164,7 @@ class SolicitudesController extends Controller
             'categoria'      => $request->input('categoria', ''),
             'correo'         => $request->input('correo', ''),
             'plantilla'      => $request->input('plantilla', ''),
-            'expediente'     => $request->input('expediente', '0') ?: '0',
+            'expediente'     => self::numeroExpediente($request->input('expediente')),
             'visitaComercial' => null,
         ];
 
@@ -146,6 +201,7 @@ class SolicitudesController extends Controller
             $solicitud->CLIENTE = ClientesController::codigoCliente($solicitud->CLIENTE);   // viene como "11626.000000"
         }
         $editable  = $solicitud && ! $this->tienePresupuesto($solicitud);
+        $expediente = $solicitud ? $this->expedienteDe($solicitud->EXPEDIENTE ?? null) : null;
         $archivos  = $solicitud
             ? $this->api->archivosDe(self::CARPETA . "/{$codigo}", (array) ($solicitud->imagenes ?? []))
             : [];
@@ -171,7 +227,7 @@ class SolicitudesController extends Controller
         }
 
         return view('solicitudes.detalle', array_merge(
-            compact('solicitud', 'codigo', 'editable', 'archivos'),
+            compact('solicitud', 'codigo', 'editable', 'archivos', 'expediente'),
             $opciones
         ));
     }
@@ -200,8 +256,8 @@ class SolicitudesController extends Controller
                 'categoria'       => $request->input('categoria'),
                 'correo'          => (string) $request->input('correo', ''),
                 'texto_plantilla' => (string) $request->input('plantilla', ''),
-                // No se tocan desde aquí, pero el UPDATE los sobrescribe: se mandan como están
-                'expediente'      => ($solicitud->EXPEDIENTE ?? '') !== '' ? $solicitud->EXPEDIENTE : '0',
+                'expediente'      => self::numeroExpediente($request->input('expediente', $solicitud->EXPEDIENTE ?? '')),
+                // No se toca desde aquí, pero el UPDATE la sobrescribe: se manda como está
                 'visitaComercial' => ($solicitud->VISITACOMERCIAL ?? '') !== '' ? $solicitud->VISITACOMERCIAL : null,
             ]);
             if (! $ok) {
@@ -221,6 +277,14 @@ class SolicitudesController extends Controller
         }
 
         return $redirect->with('success', implode(' ', $mensajes) ?: 'Sin cambios.');
+    }
+
+    /** Número de expediente para la API: solo dígitos, "0" si no hay. */
+    private static function numeroExpediente($valor): string
+    {
+        $c = ClientesController::codigoCliente($valor ?? '');
+
+        return ctype_digit($c) && preg_match('/[1-9]/', $c) ? ltrim($c, '0') : '0';
     }
 
     /** Una solicitud con presupuesto hecho ya no se edita. */

@@ -66,11 +66,14 @@
             ['Correo',      $solicitud->CORREO_PRESUPUESTO ?? ''],
             ['Presupuesto', $solicitud->PRESUPUESTO ?? ''],
             ['Comercial',   $solicitud->USUARIO_ALTA ?? ''],
+            ['Expediente',  $expediente['codigo'] ?? ''],
           ] as [$l, $v]) @if($v)
           <div class="dl-row"><dt>{{ $l }}</dt>
             <dd class="min-w-0 break-words">
               @if($l === 'Presupuesto')
                 <a href="{{ route('presupuestos.detalle', $v) }}" class="text-marca-700 hover:underline font-mono font-semibold">{{ $v }}</a>
+              @elseif($l === 'Expediente')
+                <a href="{{ route('expedientes.detalle', $v) }}" class="text-marca-700 hover:underline"><span class="font-mono font-semibold">{{ $v }}</span>@if(!empty($expediente['descripcion'])) · {{ $expediente['descripcion'] }}@endif</a>
               @else
                 {{ $v }}
               @endif
