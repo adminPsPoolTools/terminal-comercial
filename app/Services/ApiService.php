@@ -521,12 +521,15 @@ class ApiService
      */
     public function guardarTemporada(string $cliente, string $linea, string $descripcion, string $desde, string $hasta): ?string
     {
-        $res = $this->post('crearActualizarHorarioCliente', [
+        $this->falloHorario = null;
+        $r = $this->performRequest('POST', $this->makeApiUrl('crearActualizarHorarioCliente'), [
             'cliente' => $cliente, 'linea' => $linea, 'descripcion' => $descripcion, 'desde' => $desde, 'hasta' => $hasta,
         ]);
-        if ($res === null) {
+        if (! $r['ok']) {
+            $this->falloHorario = $this->motivoFallo($r, 'crearActualizarHorarioCliente');
             return null;
         }
+        $res = $r['decoded'];
         $devuelta = is_array($res) ? ($res['linea'] ?? null) : ($res->linea ?? null);
         if ($linea !== '' || ! empty($devuelta)) {
             return (string) ($linea !== '' ? $linea : $devuelta);
@@ -541,20 +544,31 @@ class ApiService
 
     public function borrarTemporada(string $cliente, string $linea): bool
     {
-        return $this->requestSuccessful('POST', $this->makeApiUrl('borrarHorarioCliente'), ['cliente' => $cliente, 'linea' => $linea]);
+        return $this->escribirHorario('borrarHorarioCliente', ['cliente' => $cliente, 'linea' => $linea]);
     }
 
     public function grabarHoraTemporada(string $cliente, string $linea, string $desde, string $hasta): bool
     {
-        return $this->requestSuccessful('POST', $this->makeApiUrl('grabarHorasHorarioCliente'), [
+        return $this->escribirHorario('grabarHorasHorarioCliente', [
             'cliente' => $cliente, 'linea' => $linea, 'desde' => $desde, 'hasta' => $hasta,
         ]);
+    }
+
+    /** Motivo del último fallo al guardar temporadas u horas (null si fue bien). */
+    public ?string $falloHorario = null;
+
+    private function escribirHorario(string $endpoint, array $datos): bool
+    {
+        $r = $this->performRequest('POST', $this->makeApiUrl($endpoint), $datos);
+        $this->falloHorario = $r['ok'] ? null : $this->motivoFallo($r, $endpoint);
+
+        return $r['ok'];
     }
 
     /** $desde tal como lo devuelve la API (la API borra por CLIENTE, LINEA y DESDE_HORA). */
     public function borrarHoraTemporada(string $cliente, string $linea, string $desde): bool
     {
-        return $this->requestSuccessful('POST', $this->makeApiUrl('borrarHorasHorarioCliente'), [
+        return $this->escribirHorario('borrarHorasHorarioCliente', [
             'cliente' => $cliente, 'linea' => $linea, 'desde' => $desde,
         ]);
     }
@@ -715,17 +729,23 @@ class ApiService
             return [$this->normalizeList($r['decoded']), null];
         }
 
+        return [null, $this->motivoFallo($r, $endpoint)];
+    }
+
+    /** Texto para el comercial con el motivo de un fallo de la API (ruta que falta, error SQL, sin conexión…). */
+    protected function motivoFallo(array $r, string $endpoint): string
+    {
         $estados = array_column($r['attempts'] ?? [], 'status');
         $cuerpo = json_decode((string) $r['body']);
         $mensaje = is_object($cuerpo) ? (string) ($cuerpo->message ?? '') : '';
         $mensaje = trim(preg_split('/\((?:SQL|Connection):/', $mensaje)[0]);   // sin la consulta entera
 
-        return [null, match (true) {
+        return match (true) {
             in_array(404, $estados) || $r['status'] === 404 => "La API no tiene la ruta «{$endpoint}» (404).",
             $r['ok']            => 'La API ha contestado, pero sin datos válidos.',
             $r['status'] === 0  => 'No hay conexión con la API o ha tardado demasiado.',
             default             => "La API ha dado un error ({$r['status']})." . ($mensaje !== '' ? ' ' . mb_substr($mensaje, 0, 300) : ''),
-        }];
+        };
     }
 
     public function obtenerSiguienteCodigoSolicitud(): ?object

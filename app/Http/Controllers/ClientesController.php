@@ -409,13 +409,13 @@ class ClientesController extends Controller
                 $quedan[] = $linea;
                 if ([$antes['descripcion'], $antes['desde'], $antes['hasta']] !== [$desc, $desde, $hasta]
                     && $this->api->guardarTemporada($codigo, $linea, $desc, $desde, $hasta) === null) {
-                    $fallos[] = "No se ha podido modificar la temporada «{$desc}».";
+                    $fallos[] = "No se ha podido modificar la temporada «{$desc}». {$this->api->falloHorario}";
                     continue;
                 }
             } else {
                 $linea = $this->api->guardarTemporada($codigo, '', $desc, $desde, $hasta);
                 if ($linea === null) {
-                    $fallos[] = "No se ha podido crear la temporada «{$desc}».";
+                    $fallos[] = "No se ha podido crear la temporada «{$desc}». {$this->api->falloHorario}";
                     continue;
                 }
                 $antes = ['horas' => []];
@@ -425,14 +425,19 @@ class ClientesController extends Controller
             $clave = fn ($h) => $h['desde'] . '-' . $h['hasta'];
             $ya    = collect($antes['horas'])->keyBy($clave);
             $piden = $horas->keyBy($clave);
+            $siguen = [];   // horas de inicio que no se han podido quitar: no se puede grabar otra igual
             foreach ($ya->diffKeys($piden) as $h) {
                 if (! $this->api->borrarHoraTemporada($codigo, $linea, $h['original'])) {
-                    $fallos[] = "No se ha podido quitar el horario {$h['desde']}–{$h['hasta']} de «{$desc}».";
+                    $fallos[] = "No se ha podido quitar el horario {$h['desde']}–{$h['hasta']} de «{$desc}». {$this->api->falloHorario}";
+                    $siguen[] = $h['desde'];
                 }
             }
             foreach ($piden->diffKeys($ya) as $h) {
+                if (in_array($h['desde'], $siguen, true)) {
+                    continue;
+                }
                 if (! $this->api->grabarHoraTemporada($codigo, $linea, $h['desde'], $h['hasta'])) {
-                    $fallos[] = "No se ha podido grabar el horario {$h['desde']}–{$h['hasta']} de «{$desc}».";
+                    $fallos[] = "No se ha podido grabar el horario {$h['desde']}–{$h['hasta']} de «{$desc}». {$this->api->falloHorario}";
                 }
             }
         }
@@ -446,7 +451,7 @@ class ClientesController extends Controller
                 $this->api->borrarHoraTemporada($codigo, $linea, $h['original']);
             }
             if (! $this->api->borrarTemporada($codigo, $linea)) {
-                $fallos[] = "No se ha podido borrar la temporada «{$t['descripcion']}».";
+                $fallos[] = "No se ha podido borrar la temporada «{$t['descripcion']}». {$this->api->falloHorario}";
             }
         }
 
