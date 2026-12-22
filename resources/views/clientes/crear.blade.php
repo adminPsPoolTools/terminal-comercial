@@ -21,7 +21,7 @@
       <ul class="mt-1 list-disc pl-5 space-y-0.5">@foreach($errors->all() as $e)<li class="break-words">{{ $e }}</li>@endforeach</ul>
     </div>
   @endif
-  <p class="text-xs text-slate-500">Los campos con <span class="text-red-500">*</span> son obligatorios, y hace falta al menos una temporada con su horario.</p>
+  <p class="text-xs text-slate-500">Los campos con <span class="text-red-500">*</span> son obligatorios, y también el horario del cliente (al final del formulario).</p>
 
   <form method="POST" action="{{ route('clientes.store') }}" class="space-y-5">
     @csrf
@@ -182,10 +182,17 @@
       </div>
     </div>
 
-    {{-- Dirección de envío --}}
-    <div class="crm-card p-5">
-      <h3 class="font-head font-semibold text-xs text-slate-400 uppercase tracking-wide mb-4 pb-2 border-b border-slate-100">Dirección de envío (opcional)</h3>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {{-- Dirección de envío: plegada; se abre sola si ya traía datos (p. ej. al volver con un error) --}}
+    @php $hayEnvio = collect(['direccionenviomercancia','cpenviomercancia','poblacionenviomercancia','provinciaenviomercancia','telefonofijoenviomercancia','telefonomovilenviomercancia','faxenviomercancia','correoenviomercancia'])->contains(fn ($c) => filled(old($c))); @endphp
+    <details class="crm-card group" {{ $hayEnvio ? 'open' : '' }}>
+      <summary class="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 p-5 [&::-webkit-details-marker]:hidden">
+        <span class="min-w-0">
+          <span class="block font-head font-semibold text-xs text-slate-400 uppercase tracking-wide">Dirección de envío (opcional)</span>
+          <span class="block text-xs text-slate-500 mt-1 group-open:hidden">Solo si la mercancía se envía a otra dirección. Pulsa para rellenarla.</span>
+        </span>
+        <svg class="h-5 w-5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </summary>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-5 pb-5 pt-4 border-t border-slate-100">
 
         <div class="sm:col-span-2">
           <label class="form-label">Dirección</label>
@@ -235,7 +242,7 @@
         </div>
 
       </div>
-    </div>
+    </details>
 
     {{-- Comentarios --}}
     <div class="crm-card p-5">

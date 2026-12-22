@@ -94,6 +94,22 @@ class ClientesController extends Controller
 
     public function store(Request $request)
     {
+        // Temporadas del alta: lo que no venga se rellena como en el formulario («Temporada N», desde
+        // hoy hasta dentro de 10 años). El comercial solo tiene que poner las horas.
+        $temporadas = json_decode((string) $request->input('temporadas', '[]'), true);
+        if (is_array($temporadas)) {
+            foreach (array_values($temporadas) as $n => $t) {
+                if (! is_array($t)) {
+                    continue;
+                }
+                $t['descripcion'] = trim((string) ($t['descripcion'] ?? '')) ?: 'Temporada ' . ($n + 1);
+                $t['desde'] = ($t['desde'] ?? '') ?: now()->format('Y-m-d');
+                $t['hasta'] = ($t['hasta'] ?? '') ?: now()->addYears(10)->format('Y-m-d');
+                $temporadas[$n] = $t;
+            }
+            $request->merge(['temporadas' => json_encode(array_values($temporadas), JSON_UNESCAPED_UNICODE)]);
+        }
+
         // Datos obligatorios del alta (el formulario los marca con *; aquí se comprueban igualmente)
         $request->validate([
             'descripcion'  => ['required', 'string', 'max:100'],
@@ -107,11 +123,11 @@ class ClientesController extends Controller
             'correo'       => ['required', 'email', 'max:100'],
             'temporadas'   => ['required', function ($campo, $valor, $falla) {
                 if (! self::hayTemporadaCompleta((string) $valor)) {
-                    $falla('Añade al menos una temporada con su nombre, fechas y una franja de horas.');
+                    $falla('Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).');
                 }
             }],
         ], [
-            'temporadas.required' => 'Añade al menos una temporada con su nombre, fechas y una franja de horas.',
+            'temporadas.required' => 'Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).',
             'required' => 'Falta :attribute.',
             'email'    => 'El email no es válido.',
             'max'      => ':attribute es demasiado largo (máximo :max caracteres).',
