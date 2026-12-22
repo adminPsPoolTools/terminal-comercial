@@ -226,8 +226,17 @@ class SolicitudesController extends Controller
             }
         }
 
+        // Nombre del cliente para la cabecera (la solicitud solo trae su código)
+        $clienteNombre = '';
+        if ($solicitud && ! empty($solicitud->CLIENTE)) {
+            $ficha = $this->api->obtenerCliente((string) $solicitud->CLIENTE);
+            $clienteNombre = trim((string) ($ficha->DESCRIPCION ?? $ficha->descripcion ?? ''));
+        }
+        // «Volver»: a la ficha del cliente si se entró desde ella; si no, al resumen de solicitudes
+        $desde = request('desde') === 'cliente' ? 'cliente' : '';
+
         return view('solicitudes.detalle', array_merge(
-            compact('solicitud', 'codigo', 'editable', 'archivos', 'expediente'),
+            compact('solicitud', 'codigo', 'editable', 'archivos', 'expediente', 'clienteNombre', 'desde'),
             $opciones
         ));
     }
@@ -271,7 +280,7 @@ class SolicitudesController extends Controller
         [$subidos, $fallidos] = $this->subirArchivos($request, $codigo);
         if ($subidos) $mensajes[] = "{$subidos} archivo(s) adjuntado(s).";
 
-        $redirect = redirect()->route('solicitudes.detalle', $codigo);
+        $redirect = redirect()->route('solicitudes.detalle', array_filter(['codigo' => $codigo, 'desde' => $request->input('desde') === 'cliente' ? 'cliente' : null]));
         if ($fallidos) {
             return $redirect->with('error', trim(implode(' ', $mensajes) . ' No se pudo subir: ' . implode(', ', $fallidos) . '. Vuelve a adjuntarlo.'));
         }

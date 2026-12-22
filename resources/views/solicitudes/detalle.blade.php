@@ -18,9 +18,10 @@
   @endif
 
   @php
-    $volver = !empty($solicitud->CLIENTE)
-      ? route('clientes.detalle', trim((string) $solicitud->CLIENTE))
-      : (url()->previous() !== url()->current() ? url()->previous() : route('clientes.index'));
+    // Desde la pestaña «Sol. Presup.» de la ficha del cliente se vuelve a ella; si no, al resumen de solicitudes
+    $volver = ($desde ?? '') === 'cliente' && !empty($solicitud->CLIENTE)
+      ? route('clientes.detalle', trim((string) $solicitud->CLIENTE)) . '#tab-solicitudes'
+      : route('solicitudes.index');
   @endphp
 
   {{-- Cabecera --}}
@@ -29,6 +30,13 @@
       <p class="text-xs text-slate-400 mb-0.5">Solicitud de presupuesto · <span class="font-mono font-semibold text-slate-600">{{ $codigo }}</span></p>
       <h1 class="font-head font-bold text-lg text-slate-900 leading-tight break-words">{{ $solicitud->DESCRIPCION ?? $solicitud->DESCRIPCION_DETALLADA ?? ($solicitud ? 'Solicitud ' . $codigo : 'Solicitud no encontrada') }}</h1>
       @if($solicitud)
+      @if(!empty($solicitud->CLIENTE))
+      <p class="text-sm text-slate-700 mt-1 break-words">
+        Cliente: <a href="{{ route('clientes.detalle', $solicitud->CLIENTE) }}" class="font-semibold text-marca-700 hover:underline">
+          <span class="font-mono">{{ $solicitud->CLIENTE }}</span>@if($clienteNombre) – {{ $clienteNombre }}@endif
+        </a>
+      </p>
+      @endif
       <p class="text-xs text-slate-500 mt-1">
         Fecha: <strong>{{ $solicitud->FECHA ?? '—' }}</strong>
         @if(!empty($solicitud->HORA)) · Hora: <strong>{{ substr($solicitud->HORA, 0, 5) }}</strong> @endif
@@ -49,6 +57,7 @@
   @if($solicitud)
   <form id="form-solicitud" method="POST" action="{{ route('solicitudes.actualizar', $codigo) }}" enctype="multipart/form-data" class="space-y-4">
     @csrf
+    @if(($desde ?? '') === 'cliente')<input type="hidden" name="desde" value="cliente">@endif
 
     @if($editable)
       {{-- Sin presupuesto todavía: se puede editar --}}

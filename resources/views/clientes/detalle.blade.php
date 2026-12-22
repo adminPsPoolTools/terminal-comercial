@@ -227,7 +227,9 @@ function switchTab(btn) {
 }
 
 $(function() {
-  var firstTab = document.querySelector('.tab-btn');
+  // Con #tab-… en la dirección (p. ej. al volver de una solicitud) se abre esa pestaña
+  var firstTab = (location.hash && document.querySelector('.tab-btn[data-tab="' + location.hash.slice(1).replace(/[^a-z-]/g, '') + '"]'))
+    || document.querySelector('.tab-btn');
   if (firstTab) switchTab(firstTab);
 });
 </script>

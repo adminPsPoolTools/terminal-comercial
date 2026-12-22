@@ -94,54 +94,7 @@ class ClientesController extends Controller
 
     public function store(Request $request)
     {
-        // Temporadas del alta: lo que no venga se rellena como en el formulario («Temporada N», desde
-        // hoy hasta dentro de 10 años). El comercial solo tiene que poner las horas.
-        $temporadas = json_decode((string) $request->input('temporadas', '[]'), true);
-        if (is_array($temporadas)) {
-            foreach (array_values($temporadas) as $n => $t) {
-                if (! is_array($t)) {
-                    continue;
-                }
-                $t['descripcion'] = trim((string) ($t['descripcion'] ?? '')) ?: 'Temporada ' . ($n + 1);
-                $t['desde'] = ($t['desde'] ?? '') ?: now()->format('Y-m-d');
-                $t['hasta'] = ($t['hasta'] ?? '') ?: now()->addYears(10)->format('Y-m-d');
-                $temporadas[$n] = $t;
-            }
-            $request->merge(['temporadas' => json_encode(array_values($temporadas), JSON_UNESCAPED_UNICODE)]);
-        }
-
-        // Datos obligatorios del alta (el formulario los marca con *; aquí se comprueban igualmente)
-        $request->validate([
-            'descripcion'  => ['required', 'string', 'max:100'],
-            'categoria'    => ['required'],
-            'direccion'    => ['required', 'string', 'max:100'],
-            'cp'           => ['required', 'string', 'max:10'],
-            'poblacion'    => ['required', 'string', 'max:60'],
-            'provincia'    => ['required', 'string'],
-            'pais'         => ['required', 'string', 'max:60'],
-            'telefonofijo' => ['required', 'string', 'max:20'],
-            'correo'       => ['required', 'email', 'max:100'],
-            'temporadas'   => ['required', function ($campo, $valor, $falla) {
-                if (! self::hayTemporadaCompleta((string) $valor)) {
-                    $falla('Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).');
-                }
-            }],
-        ], [
-            'temporadas.required' => 'Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).',
-            'required' => 'Falta :attribute.',
-            'email'    => 'El email no es válido.',
-            'max'      => ':attribute es demasiado largo (máximo :max caracteres).',
-        ], [
-            'descripcion'  => 'el nombre',
-            'categoria'    => 'la categoría',
-            'direccion'    => 'la dirección',
-            'cp'           => 'el código postal',
-            'poblacion'    => 'la población',
-            'provincia'    => 'la provincia',
-            'pais'         => 'el país',
-            'telefonofijo' => 'el teléfono fijo',
-            'correo'       => 'el email',
-        ]);
+        $this->validarCliente($request);
 
         $comercial = (int) session('comercial_id');
 
@@ -293,6 +246,8 @@ class ClientesController extends Controller
 
     public function update(string $codigo, Request $request)
     {
+        $this->validarCliente($request);
+
         $comercial = (int) session('comercial_id');
 
         $esExt = $request->input('es_extracomunitario', 'N');
@@ -553,6 +508,62 @@ class ClientesController extends Controller
         return response()->json([
             'comprobado' => $repetidos !== null,
             'aviso'      => $repetidos ? self::avisoCifRepetido($repetidos) : null,
+        ]);
+    }
+
+    /**
+     * Datos obligatorios del cliente, al crearlo y al editarlo (el formulario los marca con *): nombre,
+     * categoría, dirección, CP, población, provincia, país, teléfono fijo, email y al menos un horario.
+     */
+    private function validarCliente(Request $request): void
+    {
+        // Temporadas: lo que no venga se rellena como en el formulario («Temporada N», desde
+        // hoy hasta dentro de 10 años). El comercial solo tiene que poner las horas.
+        $temporadas = json_decode((string) $request->input('temporadas', '[]'), true);
+        if (is_array($temporadas)) {
+            foreach (array_values($temporadas) as $n => $t) {
+                if (! is_array($t)) {
+                    continue;
+                }
+                $t['descripcion'] = trim((string) ($t['descripcion'] ?? '')) ?: 'Temporada ' . ($n + 1);
+                $t['desde'] = ($t['desde'] ?? '') ?: now()->format('Y-m-d');
+                $t['hasta'] = ($t['hasta'] ?? '') ?: now()->addYears(10)->format('Y-m-d');
+                $temporadas[$n] = $t;
+            }
+            $request->merge(['temporadas' => json_encode(array_values($temporadas), JSON_UNESCAPED_UNICODE)]);
+        }
+
+        // Datos obligatorios (el formulario los marca con *; aquí se comprueban igualmente)
+        $request->validate([
+            'descripcion'  => ['required', 'string', 'max:100'],
+            'categoria'    => ['required'],
+            'direccion'    => ['required', 'string', 'max:100'],
+            'cp'           => ['required', 'string', 'max:10'],
+            'poblacion'    => ['required', 'string', 'max:60'],
+            'provincia'    => ['required', 'string'],
+            'pais'         => ['required', 'string', 'max:60'],
+            'telefonofijo' => ['required', 'string', 'max:20'],
+            'correo'       => ['required', 'email', 'max:100'],
+            'temporadas'   => ['required', function ($campo, $valor, $falla) {
+                if (! self::hayTemporadaCompleta((string) $valor)) {
+                    $falla('Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).');
+                }
+            }],
+        ], [
+            'temporadas.required' => 'Falta el horario del cliente: pon al menos una franja de horas (por ejemplo, de 09:00 a 14:00).',
+            'required' => 'Falta :attribute.',
+            'email'    => 'El email no es válido.',
+            'max'      => ':attribute es demasiado largo (máximo :max caracteres).',
+        ], [
+            'descripcion'  => 'el nombre',
+            'categoria'    => 'la categoría',
+            'direccion'    => 'la dirección',
+            'cp'           => 'el código postal',
+            'poblacion'    => 'la población',
+            'provincia'    => 'la provincia',
+            'pais'         => 'el país',
+            'telefonofijo' => 'el teléfono fijo',
+            'correo'       => 'el email',
         ]);
     }
 

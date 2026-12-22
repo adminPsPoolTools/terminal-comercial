@@ -28,7 +28,7 @@
         <tbody>
           @foreach($filas as $row)
           <tr data-estado="{{ $row->PRESUPUESTO ? 'realizado' : 'pendiente' }}">
-            <td><a href="{{ route('solicitudes.detalle', $row->CODIGO) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline">{{ $row->CODIGO }}</a></td>
+            <td><a href="{{ route('solicitudes.detalle', ['codigo' => $row->CODIGO, 'desde' => 'cliente']) }}" class="inline-block py-2 font-mono text-xs font-semibold text-marca-700 hover:underline">{{ $row->CODIGO }}</a></td>
             <td class="whitespace-nowrap text-xs">{{ $fecha($row->FECHA ?? null) }}</td>
             <td class="text-xs">{{ substr(trim((string) ($row->HORA ?? '')), 0, 5) ?: '—' }}</td>
             <td class="text-xs">{{ $row->DESC_CARACTER ?? '—' }}</td>
