@@ -36,7 +36,7 @@
         @foreach($visitas as $row)
         <tr>
           <td class="font-mono text-xs font-semibold">
-            <a href="{{ route('visitas.detalle', $row->CODIGO ?? 0) }}" class="text-marca-700 hover:underline">{{
+            <a href="{{ route('visitas.detalle', ['codigo' => $row->CODIGO ?? 0, 'desde' => 'cliente']) }}" class="text-marca-700 hover:underline">{{
               $row->CODIGO ?? '—' }}</a>
           </td>
           <td class="font-medium text-sm">{{ $row->FECHA ?? '—' }}</td>

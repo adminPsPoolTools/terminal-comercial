@@ -122,6 +122,8 @@ Route::middleware('auth.comercial')->group(function () {
     Route::get('/visitas/crear',    [VisitasController::class, 'crear'])->name('visitas.crear');
     Route::post('/visitas',         [VisitasController::class, 'store'])->name('visitas.store');
     Route::get('/visitas/{codigo}', [VisitasController::class, 'detalle'])->name('visitas.detalle');
+    Route::get('/visitas/{codigo}/editar', [VisitasController::class, 'editar'])->name('visitas.editar');
+    Route::post('/visitas/{codigo}', [VisitasController::class, 'actualizar'])->name('visitas.actualizar')->where('codigo', '[0-9]+');
 
     // Solicitudes de presupuesto
     Route::get('/solicitudes',          [SolicitudesController::class, 'index'])->name('solicitudes.index');

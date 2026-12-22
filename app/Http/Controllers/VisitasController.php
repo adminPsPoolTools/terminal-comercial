@@ -129,11 +129,109 @@ class VisitasController extends Controller
         return back()->withInput()->with('error', 'Error al crear la visita.');
     }
 
-    public function detalle(string $codigo)
+    public function detalle(Request $request, string $codigo)
     {
         $visita   = $this->api->obtenerDetalleVisita($codigo);
+        abort_if(! $visita || ! isset($visita->CODIGO), 404, 'Visita no encontrada.');
         $acciones = $this->api->obtenerAccionesVisita($codigo);
         $asuntos  = $this->api->obtenerAsuntosVisita($codigo);
-        return view('visitas.detalle', compact('visita', 'acciones', 'asuntos', 'codigo'));
+
+        $cliente       = ClientesController::codigoCliente($visita->CLIENTE ?? '');
+        $clienteNombre = $this->nombreCliente($cliente);
+        $tipo   = self::TIPOS[ClientesController::codigoCliente($visita->TIPO ?? '')] ?? '';
+        $motivo = $this->descripcionMotivo($visita->MOTIVO ?? '');
+        $editable = $this->puedeEditar($visita);
+        $desde = $request->query('desde') === 'cliente' ? 'cliente' : '';
+
+        return view('visitas.detalle', compact('visita', 'acciones', 'asuntos', 'codigo', 'cliente', 'clienteNombre', 'tipo', 'motivo', 'editable', 'desde'));
+    }
+
+    /** Modificar una visita: el mismo formulario que el alta, con sus datos. */
+    public function editar(Request $request, string $codigo)
+    {
+        $visita = $this->api->obtenerDetalleVisita($codigo);
+        abort_if(! $visita || ! isset($visita->CODIGO), 404, 'Visita no encontrada.');
+        abort_unless($this->puedeEditar($visita), 403, 'Esta visita no es tuya.');
+
+        $cliente     = ClientesController::codigoCliente($visita->CLIENTE ?? '');
+        $comercial   = (int) session('comercial_id');
+        $motivos     = $this->api->obtenerMotivosVisitas();
+        $acciones    = $this->api->obtenerListaAccionesVisitas();
+        $asuntos     = $this->api->obtenerListaAsuntosVisitas();
+        $contactos   = $cliente ? $this->api->obtenerContactosCliente($cliente, $comercial) : [];
+        $direcciones = $cliente ? $this->api->obtenerDireccionesCliente($cliente) : [];
+        $clienteNombre = $this->nombreCliente($cliente);
+        // Acciones y asuntos que ya tiene (para dejarlos marcados)
+        $accionesVisita = collect($this->api->obtenerAccionesVisita($codigo))->map(fn ($a) => ClientesController::codigoCliente($a->ACCION ?? ''))->filter()->values()->all();
+        $asuntosVisita  = collect($this->api->obtenerAsuntosVisita($codigo))->map(fn ($a) => ClientesController::codigoCliente($a->ASUNTO ?? ''))->filter()->values()->all();
+        $desde = $request->query('desde') === 'cliente' ? 'cliente' : '';
+
+        return view('visitas.crear', compact('cliente', 'comercial', 'motivos', 'acciones', 'asuntos', 'contactos', 'direcciones',
+            'visita', 'codigo', 'clienteNombre', 'accionesVisita', 'asuntosVisita', 'desde'));
+    }
+
+    /** Guarda los cambios de una visita (la API no deja cambiar fecha, hora ni cliente). */
+    public function actualizar(Request $request, string $codigo)
+    {
+        $visita = $this->api->obtenerDetalleVisita($codigo);
+        abort_if(! $visita || ! isset($visita->CODIGO), 404, 'Visita no encontrada.');
+        abort_unless($this->puedeEditar($visita), 403, 'Esta visita no es tuya.');
+
+        $ok = $this->api->actualizarVisitaComercial([
+            'codigo'            => $codigo,
+            'proyecto'          => $request->input('proyecto') ?: '1',
+            'tipo'              => $request->input('tipo', '0'),
+            'motivo'            => $request->input('motivo') ?: '0',
+            'comentario_motivo' => (string) $request->input('comentario_motivo', ''),
+            'contacto'          => $request->input('contacto') ?: '0',
+            'lineaDireccion'    => $request->input('lineaDireccion') ?: '0',
+            'comentario'        => (string) $request->input('comentario', ''),
+        ]);
+        if (! $ok) {
+            return back()->withInput()->with('error', 'No se pudo guardar la visita. Inténtalo de nuevo.');
+        }
+
+        $fallos = [];
+        if (! $this->api->asignarAccionesVisita($codigo, (array) $request->input('acciones', []))) $fallos[] = 'las acciones';
+        if (! $this->api->asignarAsuntosVisita($codigo, (array) $request->input('asuntos', [])))   $fallos[] = 'los asuntos';
+
+        $ir = redirect()->route('visitas.detalle', array_filter(['codigo' => $codigo, 'desde' => $request->input('desde') === 'cliente' ? 'cliente' : null]));
+
+        return $fallos
+            ? $ir->with('error', 'Visita guardada, pero no se han podido guardar ' . implode(' ni ', $fallos) . '. Vuelve a intentarlo.')
+            : $ir->with('success', 'Visita guardada.');
+    }
+
+    /** La modifica el comercial que la hizo o un administrador. */
+    private function puedeEditar(object $visita): bool
+    {
+        $yo = (int) session('comercial_id');
+
+        return in_array($yo, config('crm.admin_comerciales', [])) || (int) ($visita->VENDEDOR ?? 0) === $yo;
+    }
+
+    private function nombreCliente(string $cliente): string
+    {
+        if ($cliente === '') {
+            return '';
+        }
+        $ficha = $this->api->obtenerCliente($cliente);
+
+        return trim((string) ($ficha->DESCRIPCION ?? $ficha->descripcion ?? ''));
+    }
+
+    private function descripcionMotivo($codigo): string
+    {
+        $codigo = ClientesController::codigoCliente($codigo);
+        if ($codigo === '' || $codigo === '0') {
+            return '';
+        }
+        foreach ($this->api->motivosVisitasGuardados() as $m) {
+            if (ClientesController::codigoCliente($m->CODIGO ?? '') === $codigo) {
+                return (string) ($m->DESCRIPCION_MOTIVO ?? $codigo);
+            }
+        }
+
+        return $codigo;
     }
 }

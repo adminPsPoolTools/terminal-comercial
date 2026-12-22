@@ -731,12 +731,18 @@ class ApiService
         return $this->normalizeItem($this->post('crearVisitaComercial', $datos));
     }
 
-    /** La API recorre "acciones" con foreach: debe enviarse como array (acciones[]=1&acciones[]=2). */
+    /**
+     * La API borra las acciones de la visita y graba las que lleguen; recorre "acciones" con foreach, así
+     * que va como array (acciones[]=1&acciones[]=2). Sin ninguna se manda [''] (la API se salta las vacías)
+     * para que quede sin acciones.
+     */
     public function asignarAccionesVisita(string $codigo, array $acciones): bool
     {
+        $acciones = array_values(array_filter(array_map('strval', $acciones), fn ($a) => trim($a) !== ''));
+
         return $this->requestSuccessful('POST', $this->makeApiUrl('asignarAccionesVisita'), [
             'codigo'   => $codigo,
-            'acciones' => array_values($acciones),
+            'acciones' => $acciones ?: [''],
         ]);
     }
 
@@ -748,14 +754,23 @@ class ApiService
     public function asignarAsuntosVisita(string $codigo, array $asuntos): bool
     {
         $asuntos = array_map(
-            fn ($a) => str_contains((string) $a, '-') ? (string) $a : $a . '-ASUNTO',
-            array_values($asuntos)
+            fn ($a) => str_contains($a, '-') ? $a : $a . '-ASUNTO',
+            array_values(array_filter(array_map('strval', $asuntos), fn ($a) => trim($a) !== ''))
         );
 
         return $this->requestSuccessful('POST', $this->makeApiUrl('asignarAsuntosVisita'), [
             'codigo'  => $codigo,
-            'asuntos' => $asuntos,
+            'asuntos' => $asuntos ?: [''],   // sin ninguno: la API borra los anteriores y no graba nada
         ]);
+    }
+
+    /**
+     * Modifica una visita (actualizarVisitaComercial). La API solo cambia comentario, tipo,
+     * lineaDireccion, motivo, comentario_motivo, contacto y proyecto: la fecha, la hora y el cliente no.
+     */
+    public function actualizarVisitaComercial(array $datos): bool
+    {
+        return $this->requestSuccessful('POST', $this->makeApiUrl('actualizarVisitaComercial'), $datos);
     }
 
     public function obtenerDetalleVisita(string $codigo): ?object

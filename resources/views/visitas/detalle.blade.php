@@ -5,21 +5,45 @@
 @section('content')
 <div class="space-y-4 max-w-4xl">
 
-  {{-- Header --}}
+  @if(session('success'))
+    <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">{{ session('success') }}</div>
+  @endif
+  @if(session('error'))
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{{ session('error') }}</div>
+  @endif
+
+  @php
+    // Desde la pestaña «Visitas» de la ficha del cliente se vuelve a ella; si no, al resumen de visitas
+    $volver = $desde === 'cliente' && $cliente !== ''
+      ? route('clientes.detalle', $cliente) . '#tab-visitas'
+      : (str_contains(url()->previous(), '/expedientes/') ? url()->previous() : route('visitas.index'));   // desde un expediente, al expediente
+  @endphp
+
+  {{-- Cabecera: el cliente arriba --}}
   <div class="crm-card p-4 flex items-start gap-4">
     <div class="flex-1 min-w-0">
       <p class="text-xs text-slate-400 mb-0.5">Visita comercial · <span class="font-mono font-semibold text-slate-600">{{ $codigo }}</span></p>
-      <h1 class="font-head font-bold text-lg text-slate-900">
-        {{ $visita->TIPO ?? '—' }}
-        @if(!empty($visita->MOTIVO)) · {{ $visita->MOTIVO }} @endif
+      <h1 class="font-head font-bold text-lg text-slate-900 leading-tight break-words">
+        @if($cliente !== '')
+          <a href="{{ route('clientes.detalle', $cliente) }}" class="hover:text-marca-700 hover:underline">{{ $clienteNombre ?: 'Cliente ' . $cliente }}</a>
+        @else
+          Sin cliente
+        @endif
       </h1>
       <p class="text-xs text-slate-500 mt-1">
+        @if($cliente !== '')Cliente <span class="font-mono">{{ $cliente }}</span> · @endif
         Fecha: <strong>{{ $visita->FECHA ?? '—' }}</strong>
-        @if(!empty($visita->HORA)) · Hora: <strong>{{ $visita->HORA }}</strong> @endif
-        @if(!empty($visita->VENDEDOR)) · Vendedor: <strong>{{ $visita->VENDEDOR }}</strong> @endif
+        @if(!empty($visita->HORA)) · Hora: <strong>{{ substr($visita->HORA, 0, 5) }}</strong> @endif
+        @if($tipo) · {{ $tipo }} @endif
       </p>
+      @if($motivo)<p class="text-sm text-slate-700 mt-1 break-words">Motivo: <strong>{{ $motivo }}</strong></p>@endif
     </div>
-    <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('clientes.index') }}" class="btn btn-secondary btn-sm shrink-0">← Volver</a>
+    <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+      @if($editable)
+        <a href="{{ route('visitas.editar', array_filter(['codigo' => $codigo, 'desde' => $desde ?: null])) }}" class="btn btn-primary btn-sm justify-center">Modificar</a>
+      @endif
+      <a href="{{ $volver }}" class="btn btn-secondary btn-sm justify-center">← Volver</a>
+    </div>
   </div>
 
   {{-- Datos visita --}}
@@ -29,8 +53,8 @@
       <h3>Datos de la visita</h3>
       <dl class="dl-compact">
         @foreach([
-          ['Tipo',      $visita->TIPO ?? ''],
-          ['Motivo',    $visita->MOTIVO ?? ''],
+          ['Tipo',      $tipo],
+          ['Motivo',    $motivo],
           ['Contacto',  $visita->CONTACTO ?? ''],
           ['Proyecto',  $visita->PROYECTO ?? ''],
           ['Expediente',$visita->EXPEDIENTE ?? ''],
